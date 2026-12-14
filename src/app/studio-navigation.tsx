@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { LocaleSwitch, useMessages } from "@/i18n/client";
 import { studioMessages } from "@/i18n/messages/studio";
 import { AccountBadge } from "./client/account";
+import { ThemeToggle } from "./client/theme-toggle";
 
 export function StudioNavigation() {
   const path = usePathname();
@@ -28,7 +29,7 @@ export function StudioNavigation() {
           <nav className="studio-nav" aria-label={m.navigation}>
             {links.map(({ href, label, active }) => <Link key={href} className="m-link" href={href} aria-current={active ? "page" : undefined}>{label}</Link>)}
           </nav>
-          <AccountBadge />
+          <div className="studio-header-actions"><AccountBadge /><ThemeToggle /></div>
           <label className="studio-language-field">
             {m.language}
             <LocaleSwitch className="studio-language" />

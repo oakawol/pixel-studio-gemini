@@ -650,3 +650,63 @@ pre {
   font-size: 12px;
 }
 
+
+/* Premium white / pure black themes */
+:root{
+  --p-accent:#16a34a;--p-action:#16a34a;--accent:#16a34a;--action:#16a34a;
+  --grad:linear-gradient(90deg,#22c55e,#2563eb 55%,#ec4899);
+  --card-shadow:0 18px 50px -24px rgba(20,40,30,.35),0 2px 8px rgba(20,40,30,.06);
+  --studio-radius:16px;
+}
+html[data-theme="black"]{
+  --p-bg:#000;--p-surface:#0d0f0e;--p-ink:#f5f7f5;--p-muted:#a7b0aa;
+  --p-accent:#4ade80;--p-action:#22c55e;--p-action-ink:#04150a;
+  --bg:#000;--panel:#070908;--surface:#101312;--ink:#f5f7f5;--text:#f5f7f5;--fg:#f5f7f5;
+  --muted:#a7b0aa;--border:#232825;--line:#232825;--line-strong:#3a423d;
+  --accent:#4ade80;--action:#22c55e;--action-ink:#04150a;
+  --ok:#4ade80;--warn:#fbbf24;--error:#f87171;
+  --checker-a:#151816;--checker-b:#1e2220;
+  --card-shadow:0 18px 50px -20px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.02);
+  color-scheme:dark;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);transition:background .25s ease,color .25s ease}
+section,.revision,.compare,.anim-preset,.anim-view,.eq-slot{
+  border-radius:16px;box-shadow:var(--card-shadow);
+}
+button,a.button{
+  border-radius:999px;background:var(--grad);color:#fff;font-weight:700;
+  box-shadow:0 10px 24px -12px rgba(37,99,235,.65);
+}
+button.secondary,a.button.secondary{background:var(--surface);color:var(--ink);box-shadow:none}
+input:not([type="checkbox"],[type="radio"],[type="range"]),select,textarea{
+  border-radius:12px;background:var(--panel);color:var(--ink);
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.theme-toggle{min-height:40px;padding:6px 14px;font-size:13px}
+.account-badge{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.account-badge button{min-height:36px;padding:5px 12px;font-size:13px}
+.login-main{min-height:80vh;display:grid;place-items:center;padding:24px}
+.login-card{width:min(440px,100%);padding:34px;border-radius:26px;position:relative;overflow:hidden}
+.login-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--grad)}
+.login-kicker{letter-spacing:3px;font-size:12px;color:var(--accent);font-weight:800;margin:0}
+.login-card h1{margin:8px 0;font-size:42px}
+.login-sub{color:var(--muted);line-height:1.6}
+.login-card label{font-weight:650}
+.login-input{display:block;width:100%;box-sizing:border-box;margin:8px 0 16px;padding:14px;font-size:16px}
+.login-code{font-size:26px;letter-spacing:8px;text-align:center}
+.login-submit{width:100%;padding:13px}
+.login-alt{width:100%;margin-top:10px;padding:10px}
+.login-message{color:var(--ok);font-weight:600}
+@media(max-width:660px){.login-card{padding:24px}.login-card h1{font-size:34px}}
+
+/* Library professional grid */
+.revisions{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px;align-items:stretch}
+.revision{padding:14px;gap:10px;overflow:hidden;background:var(--panel);transition:transform .2s ease,box-shadow .2s ease}
+.revision .pixel{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;transition:transform .25s ease}
+@media(hover:hover){.revision:hover{transform:translateY(-3px)}.revision:hover .pixel{transform:scale(1.04)}}
+.revision button{flex:1}
+.revision .row{width:100%}
+.badge{padding:3px 9px;font-weight:700;background:var(--surface)}
+.login-card form{display:block}
+.login-card label{width:100%}

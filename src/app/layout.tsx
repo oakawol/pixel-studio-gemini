@@ -27,7 +27,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* eslint-disable-next-line @next/next/no-css-tags -- Kit styles are kept as a separately loaded asset. */}
         <link rel="stylesheet" href="/assets/motion/motion.css" />
         <meta name="theme-color" content="#ffffff" />
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('pixel-studio-theme');if(t==='black'){document.documentElement.dataset.theme='black';var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#000000')}}catch(e){}document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)" }} />
       </head>
       <body>
         <I18nProvider locale={locale}>

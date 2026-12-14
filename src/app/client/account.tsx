@@ -22,7 +22,7 @@ export function AccountBadge() {
   if (!me?.user) return null;
   const usage = me.user.premium ? "Premium · Unlimited" : `${me.usage?.remainingToday ?? 0}/${me.usage?.dailyLimit ?? 10} generations left today`;
   return (
-    <span style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+    <span className="account-badge">
       <span title={me.user.email}>{usage}</span>
       <button type="button" onClick={async () => { await fetch("/api/v1/auth/logout", { method: "POST" }); router.push("/login"); router.refresh(); }}>
         Log out
@@ -48,7 +48,7 @@ export function AccountSettings() {
   }, [me?.user?.premium]);
   if (!me?.user) return null;
   return (
-    <section aria-labelledby="account-title" style={{ margin: "24px 0", padding: 20, border: "1px solid rgba(127,255,170,.35)", borderRadius: 16 }}>
+    <section aria-labelledby="account-title" style={{ margin: "24px 0" }}>
       <h2 id="account-title">Account</h2>
       <p>{me.user.email} · {me.user.premium ? "Premium — unlimited generations" : `Free — ${me.usage?.usedToday ?? 0}/${me.usage?.dailyLimit ?? 10} generations used today`}</p>
       {me.user.premium && (
