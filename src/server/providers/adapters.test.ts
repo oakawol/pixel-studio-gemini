@@ -7,7 +7,7 @@ import { pick, type TextValue } from "@/i18n/locales";
 import { createImage, encodePng, fillRect } from "@/lib/media/png";
 import { listRevisions } from "../catalog/catalog";
 import { makeTestStudio, seedIconJob, type TestStudio } from "../testing";
-import { GoogleAiStudioAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
+import { GoogleAiStudioAdapter, NvidiaQwenImageAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
 import { saveProfile as saveDefaultProfile } from "./profiles";
 import { ProviderRegistry as Registry } from "./registry";
 import { ProviderError, type ProviderSubmitRequest } from "./types";
@@ -234,6 +234,58 @@ describe("Google AI Studio (Gemini)", () => {
       expect(saved).toMatchObject({ transport: "google_ai_studio", baseUrl: null, model: null, secretRef: "GEMINI_API_KEY" });
       expect(new Registry(studio.db, studio.config).adapterFor("gemini").transport).toBe("google_ai_studio");
     } finally { studio.cleanup(); }
+  });
+});
+
+describe("NVIDIA NIM image models", () => {
+  it("default FLUX.3 Klein gera por texto com Bearer e body só prompt", async () => {
+    handlers.set("POST /v1/genai/black-forest-labs/flux-3-image-klein", (_req, res) =>
+      json(res, 200, { artifacts: [{ base64: b64(icon()), finishReason: "SUCCESS" }] }),
+    );
+    const adapter = new NvidiaQwenImageAdapter({ id: "n", baseUrl: `${base}/v1/genai`, secretRef: "TEST_PROVIDER_KEY", model: null }, {});
+    expect(adapter.model).toBe("black-forest-labs/flux-3-image-klein");
+    expect(adapter.capabilities("generate_asset")).toEqual(["text_to_image"]);
+    expect(adapter.capabilities("animate_preset")).toEqual([]);
+    const out = await adapter.submit(generateRequest(), signal());
+    expect(out).toMatchObject({ kind: "sync", cost: null });
+    expect(requests[0]!.headers.authorization).toBe("Bearer chave-de-teste");
+    // Live routes reject seed and mode as extra inputs, so body is prompt only.
+    expect(JSON.parse(requests[0]!.body.toString())).toEqual({ prompt: "poção verde" });
+    await expect(adapter.submit(generateRequest([{ role: "identity", mime: "image/png", bytes: icon() }]), signal())).rejects.toThrow(/não aceitam imagens de referência/);
+    expect(requests).toHaveLength(1);
+  });
+
+  it("one key selects both working Klein models, dead models refused", async () => {
+    for (const model of ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux.2-klein-4b"]) {
+      handlers.set(`POST /v1/genai/${model}`, (_req, res) =>
+        json(res, 200, { artifacts: [{ base64: b64(icon()), finishReason: "SUCCESS" }] }),
+      );
+      const adapter = new NvidiaQwenImageAdapter({ id: "n", baseUrl: `${base}/v1/genai`, secretRef: "TEST_PROVIDER_KEY", model }, {});
+      await adapter.submit(generateRequest(), signal());
+      const req = requests.at(-1)!;
+      expect(req.path).toBe(`/v1/genai/${model}`);
+      expect(JSON.parse(req.body.toString())).toEqual({ prompt: "poção verde" });
+    }
+    expect(new NvidiaQwenImageAdapter({ id: "n", baseUrl: `${base}/v1/genai`, secretRef: "TEST_PROVIDER_KEY", model: "flux.2-klein-4b" }, {}).model)
+      .toBe("black-forest-labs/flux.2-klein-4b");
+    // Qwen and SD3.5 returned 404 live, FLUX.1 returned 410 end of life.
+    for (const dead of ["qwen/qwen-image", "qwen/qwen-image-2512", "stabilityai/stable-diffusion-3.5-large", "black-forest-labs/flux.1-dev", "black-forest-labs/flux.1-schnell", "black-forest-labs/flux.1-kontext-dev", "unknown/model"]) {
+      expect(() => new NvidiaQwenImageAdapter({ id: "n", baseUrl: `${base}/v1/genai`, secretRef: "TEST_PROVIDER_KEY", model: dead }, {}))
+        .toThrow(/não suportado/);
+    }
+  });
+
+  it("perfil salva com padrões NVIDIA e check não gera", async () => {
+    const studio = makeTestStudio();
+    try {
+      const saved = saveDefaultProfile(studio.db, studio.clock, { id: "nvidia-flux3", name: "FLUX.3", transport: "nvidia_qwen_image", secretRef: "NVIDIA_API_KEY", config: {} });
+      expect(saved).toMatchObject({ transport: "nvidia_qwen_image", baseUrl: null, model: null, secretRef: "NVIDIA_API_KEY" });
+      expect(new Registry(studio.db, studio.config).adapterFor("nvidia-flux3").transport).toBe("nvidia_qwen_image");
+    } finally { studio.cleanup(); }
+    const adapter = new NvidiaQwenImageAdapter({ id: "n", baseUrl: `${base}/v1/genai`, secretRef: "TEST_PROVIDER_KEY", model: "flux-3-image-klein" }, {});
+    expect(adapter.model).toBe("black-forest-labs/flux-3-image-klein");
+    await expect(adapter.check(signal())).resolves.toMatchObject({ ok: true });
+    expect(requests).toHaveLength(0);
   });
 });
 

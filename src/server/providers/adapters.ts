@@ -5,6 +5,7 @@ import { DomainFailure } from "../errors";
 import { checkBaseUrl, decodeImage, failOnStatus, providerFetch, resolveSecret, toDataUrl } from "./http";
 import { ProviderError, type ProviderAdapter, type ProviderImage, type ProviderResult, type ProviderSubmitRequest, type RemoteStatus, type SubmitOutcome } from "./types";
 import { type GenericRoute, genericCanvas, genericCapabilities, genericLimits, genericSupports, genericWantsAlpha, genericWantsOpaque, ratio } from "./generic-route";
+import { resolveNvidiaImageModel, type NvidiaImageModel } from "@/lib/nvidia-models";
 
 /**
  * Adaptadores reais (03 §integrações): API customizada com contrato OpenAI
@@ -444,3 +445,119 @@ export class GoogleAiStudioAdapter implements ProviderAdapter {
     return Promise.resolve(noPolling());
   }
 }
+
+// ---------------------------------------------------------------------------
+// NVIDIA NIM hosted image models (one key, selectable model per profile)
+// ---------------------------------------------------------------------------
+
+export const NVIDIA_QWEN_IMAGE_DEFAULT_MODEL = "black-forest-labs/flux-3-image-klein";
+export { NVIDIA_IMAGE_MODELS } from "@/lib/nvidia-models";
+
+
+export const NvidiaImageConfig = z.strictObject({
+  /**
+   * Hosted NVIDIA preview routes do not accept a user's own reference image.
+   * Editing models accept only predefined example images there, so every
+   * hosted NVIDIA profile is honestly text-to-image only in Pixel Studio.
+   */
+  maxReferences: z.literal(0).default(0),
+  transparent: z.literal(false).default(false),
+  timeoutMs: z.number().int().positive().default(300_000),
+});
+/** Backwards-compatible name from the first Qwen-only version. */
+export const NvidiaQwenImageConfig = NvidiaImageConfig;
+
+export class NvidiaImageAdapter implements ProviderAdapter {
+  // Transport id kept from the Qwen-only version so saved profiles keep working.
+  readonly transport = "nvidia_qwen_image" as const;
+  readonly idempotentSubmit = false;
+  readonly pollIntervalMs = 0;
+  private readonly config: z.infer<typeof NvidiaImageConfig>;
+  private readonly route: GenericRoute = { maxReferences: 0, transparent: false };
+  readonly model: string;
+  readonly catalogModel: NvidiaImageModel;
+
+  constructor(
+    private readonly profile: AdapterProfile,
+    config: unknown,
+  ) {
+    checkBaseUrl(profile.baseUrl);
+    this.config = NvidiaImageConfig.parse(config ?? {});
+    const resolved = resolveNvidiaImageModel(profile.model);
+    if (!resolved) {
+      throw new DomainFailure("validation_failed", tx(`Modelo NVIDIA não suportado: ${profile.model}. Escolha um modelo da lista NVIDIA NIM`, `Unsupported NVIDIA model: ${profile.model}. Choose a model from the NVIDIA NIM list`));
+    }
+    this.catalogModel = resolved;
+    this.model = resolved.id;
+  }
+
+  capabilities(operation: PlanOperation): Capability[] {
+    return genericCapabilities(operation, this.route);
+  }
+
+  limits(operation: PlanOperation) {
+    return genericLimits(operation, this.route);
+  }
+
+  estimate(operation: PlanOperation, parts: number): CostEstimate {
+    void operation; void parts;
+    return unknownCost(tx("O NVIDIA NIM não informa o preço na resposta; confira o uso no NVIDIA Build", "NVIDIA NIM does not report the price in the response; check usage in NVIDIA Build"));
+  }
+
+  private requestBody(req: ProviderSubmitRequest): Record<string, unknown> {
+    // Verified live 2026-12-14: both working Klein routes accept only
+    // { prompt }. seed and mode return 422 extra_forbidden.
+    return { prompt: req.prompt };
+  }
+
+  async submit(req: ProviderSubmitRequest, signal: AbortSignal): Promise<SubmitOutcome> {
+    if (req.references.length > 0) {
+      throw new DomainFailure("capability_missing", tx("Os modelos NVIDIA hospedados não aceitam imagens de referência do projeto nesta rota preview; use Gemini, OpenRouter, OpenAI Images ou Codex para edição com referência", "Hosted NVIDIA models do not accept project reference images on this preview route; use Gemini, OpenRouter, OpenAI Images or Codex for reference editing"));
+    }
+    if (!genericSupports(req.operation) || this.capabilities(req.operation).length === 0) {
+      throw new DomainFailure("capability_missing", tx(`Operação ${req.operation} não suportada por ${this.catalogModel.label} hospedado (só texto para imagem)`, `Operation ${req.operation} is not supported by hosted ${this.catalogModel.label} (text-to-image only)`));
+    }
+    const res = await providerFetch(join(this.profile.baseUrl, this.model), {
+      allowedHost: host(this.profile.baseUrl),
+      signal,
+      timeoutMs: this.config.timeoutMs,
+      method: "POST",
+      headers: { authorization: `Bearer ${resolveSecret(this.profile.secretRef)}`, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify(this.requestBody(req)),
+    });
+    failOnStatus(res);
+    const body = res.json<{ artifacts?: { base64?: string; finishReason?: string }[] }>();
+    const images: ProviderImage[] = [];
+    for (const artifact of body.artifacts ?? []) {
+      if (artifact.finishReason && artifact.finishReason !== "SUCCESS") {
+        throw new ProviderError("rejected", tx(`O NVIDIA NIM recusou a geração (${artifact.finishReason})`, `NVIDIA NIM refused the generation (${artifact.finishReason})`));
+      }
+      if (artifact.base64) images.push(decodeImage(artifact.base64));
+    }
+    if (images.length === 0) throw new ProviderError("rejected", tx("A resposta do NVIDIA NIM não trouxe imagem", "The NVIDIA NIM response contained no image"));
+    return { kind: "sync", images, cost: null };
+  }
+
+  /** No free model-read endpoint is documented for these hosted routes, so only verify the key is configured. */
+  async check(signal: AbortSignal): Promise<{ ok: boolean; message: TextValue; details?: unknown }> {
+    void signal;
+    resolveSecret(this.profile.secretRef);
+    return {
+      ok: true,
+      message: tx(`Chave configurada para ${this.model}; nenhuma geração foi feita`, `Key configured for ${this.model}; no generation was run`),
+      details: { model: this.model, endpoint: join(this.profile.baseUrl, this.model) },
+    };
+  }
+
+  poll(): Promise<RemoteStatus> {
+    return Promise.resolve(noPolling());
+  }
+
+  fetchResult(): Promise<ProviderResult> {
+    return Promise.resolve(noPolling());
+  }
+}
+
+/** Backwards-compatible name from the first Qwen-only version. */
+export const NvidiaQwenImageAdapter = NvidiaImageAdapter;
+export type NvidiaQwenImageAdapter = NvidiaImageAdapter;

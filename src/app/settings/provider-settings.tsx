@@ -7,6 +7,7 @@ import type { TextValue } from "@/i18n/locales";
 import { homeMessages } from "@/i18n/messages/home";
 import { ApiError, apiFetch } from "../client/api";
 import { settingsMessages } from "./messages";
+import { NVIDIA_IMAGE_MODELS } from "@/lib/nvidia-models";
 import styles from "./settings.module.css";
 
 interface ProfileRow extends ProviderProfileView {
@@ -18,7 +19,7 @@ interface ProfileRow extends ProviderProfileView {
 type ModelField = "required" | "optional";
 
 const TRANSPORTS: Record<
-  "google_ai_studio" | "openrouter_images" | "codex_cli" | "openai_images",
+  "google_ai_studio" | "nvidia_qwen_image" | "openrouter_images" | "codex_cli" | "openai_images",
   { base: "required" | "optional" | "none"; secret: boolean; model: ModelField; modelPlaceholder: string | null; idPlaceholder: string; hint?: boolean; example: Record<string, unknown> }
 > = {
   google_ai_studio: {
@@ -28,6 +29,14 @@ const TRANSPORTS: Record<
     modelPlaceholder: "gemini-3.1-flash-lite-image",
     idPlaceholder: "gemini-studio",
     example: { maxReferences: 14, timeoutMs: 180000 },
+  },
+  nvidia_qwen_image: {
+    base: "optional",
+    secret: true,
+    model: "optional",
+    modelPlaceholder: "black-forest-labs/flux-3-image-klein",
+    idPlaceholder: "nvidia-flux3",
+    example: { timeoutMs: 300000 },
   },
   openrouter_images: {
     base: "optional",
@@ -65,7 +74,7 @@ function isTransport(value: string): value is Transport {
 }
 
 function newForm(transport: Transport) {
-  return { id: "", name: "", baseUrl: "", secretRef: transport === "google_ai_studio" ? "GEMINI_API_KEY" : "", model: "", config: JSON.stringify(TRANSPORTS[transport].example, null, 2) };
+  return { id: "", name: "", baseUrl: "", secretRef: transport === "google_ai_studio" ? "GEMINI_API_KEY" : transport === "nvidia_qwen_image" ? "NVIDIA_API_KEY" : "", model: transport === "nvidia_qwen_image" ? "black-forest-labs/flux-3-image-klein" : "", config: JSON.stringify(TRANSPORTS[transport].example, null, 2) };
 }
 
 async function checkProfile(id: string, signal?: AbortSignal): Promise<Check> {
@@ -288,7 +297,7 @@ export function ProviderSettings() {
               onChange={(e) => {
                 const t = e.target.value as Transport;
                 setTransport(t);
-                setForm((f) => ({ ...f, baseUrl: "", secretRef: t === "google_ai_studio" ? "GEMINI_API_KEY" : "", model: "", config: JSON.stringify(TRANSPORTS[t].example, null, 2) }));
+                setForm((f) => ({ ...f, baseUrl: "", secretRef: t === "google_ai_studio" ? "GEMINI_API_KEY" : t === "nvidia_qwen_image" ? "NVIDIA_API_KEY" : "", model: t === "nvidia_qwen_image" ? "black-forest-labs/flux-3-image-klein" : "", config: JSON.stringify(TRANSPORTS[t].example, null, 2) }));
               }}
             >
               {Object.keys(TRANSPORTS).map((k) => (
@@ -316,14 +325,25 @@ export function ProviderSettings() {
           {spec.secret && (
             <label>
               {m.secretVariable}
-              <input value={form.secretRef} onChange={(e) => setForm({ ...form, secretRef: e.target.value.toUpperCase() })} placeholder={transport === "google_ai_studio" ? "GEMINI_API_KEY" : transport === "openai_images" ? "OPENAI_API_KEY" : "OPENROUTER_API_KEY"} required />
+              <input value={form.secretRef} onChange={(e) => setForm({ ...form, secretRef: e.target.value.toUpperCase() })} placeholder={transport === "google_ai_studio" ? "GEMINI_API_KEY" : transport === "nvidia_qwen_image" ? "NVIDIA_API_KEY" : transport === "openai_images" ? "OPENAI_API_KEY" : "OPENROUTER_API_KEY"} required />
             </label>
           )}
           <label>
             {m.model}
-            {spec.model === "optional" ? m.optional : ""}
-            <input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder={spec.modelPlaceholder ?? m.codexModelPlaceholder} required={spec.model === "required"} />
+            {spec.model === "optional" && transport !== "nvidia_qwen_image" ? m.optional : ""}
+            {transport === "nvidia_qwen_image" ? (
+              <select value={form.model || "black-forest-labs/flux-3-image-klein"} onChange={(e) => setForm({ ...form, model: e.target.value })}>
+                {NVIDIA_IMAGE_MODELS.map((model) => (
+                  <option key={model.id} value={model.id}>{model.label} · {model.id}</option>
+                ))}
+              </select>
+            ) : (
+              <input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder={spec.modelPlaceholder ?? m.codexModelPlaceholder} required={spec.model === "required"} />
+            )}
           </label>
+          {transport === "nvidia_qwen_image" && (
+            <p className="muted small">One NVIDIA_API_KEY works for every model here. Create one profile per model you want to use. Hosted NVIDIA preview routes are text-to-image only in Pixel Studio: they do not accept your own reference images. Qwen-Image returned 404 on the hosted route on 2026-12-14, so it is not listed.</p>
+          )}
           <details className={styles.formAdvanced}>
             <summary>{s.advanced}</summary>
             <label>

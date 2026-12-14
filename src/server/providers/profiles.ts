@@ -4,7 +4,7 @@ import { type Capability, Id, PLAN_OPERATIONS, type PlanOperation } from "@/cont
 import type { Db } from "../db/connection";
 import { DomainFailure } from "../errors";
 import { type Clock, iso } from "../util";
-import { GoogleAiStudioAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
+import { GoogleAiStudioAdapter, NvidiaQwenImageAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
 import { CodexCliAdapter } from "./codex-cli";
 import { checkBaseUrl, failOnStatus, providerFetch, resolveSecret } from "./http";
 import { DEFAULT_BASE_URLS, getProfileRow, profileView, type ProviderProfileView, type ProviderRegistry, SIMULATED_PROFILE_ID } from "./registry";
@@ -28,6 +28,8 @@ export const ProfileInput = z.discriminatedUnion("transport", [
   z.strictObject({ ...common, transport: z.literal("codex_cli"), model: Model.optional() }),
   // Google AI Studio: chave do Gemini só pelo nome da variável; modelo opcional (padrão no adaptador).
   z.strictObject({ ...common, secretRef: EnvName, transport: z.literal("google_ai_studio"), baseUrl: z.string().min(1).optional(), model: Model.optional() }),
+  // NVIDIA NIM hosted image models: one key by env var name; model selectable, FLUX.3 Image Klein default.
+  z.strictObject({ ...common, secretRef: EnvName, transport: z.literal("nvidia_qwen_image"), baseUrl: z.string().min(1).optional(), model: Model.optional() }),
 ]);
 export type ProfileInput = z.infer<typeof ProfileInput>;
 
@@ -36,6 +38,7 @@ export const CONTRACT_SNAPSHOTS: Record<string, LocalizedText> = {
   openai_images: tx("OpenAI Images API (referência oficial consultada em 2026-11-18)", "OpenAI Images API (official reference checked on 2026-11-18)"),
   openrouter_images: tx("OpenRouter Image API (guia e catálogo consultados em 2026-11-18)", "OpenRouter Image API (guide and catalog checked on 2026-11-18)"),
   google_ai_studio: tx("Google AI Studio · Gemini API generateContent (contrato consultado em 2026-12-14)", "Google AI Studio · Gemini API generateContent (contract checked on 2026-12-14)"),
+  nvidia_qwen_image: tx("NVIDIA NIM · modelos de imagem hospedados (contrato consultado em 2026-12-14)", "NVIDIA NIM · hosted image models (contract checked on 2026-12-14)"),
   codex_cli: tx("Codex CLI 0.169 · ferramenta de imagem embutida pela skill imagegen (ensaiada em 2026-11-19)", "Codex CLI 0.169 · built-in image tool via the imagegen skill (tested on 2026-11-19)"),
 };
 
@@ -62,6 +65,8 @@ function buildAdapter(input: ProfileInput): ProviderAdapter {
         return new CodexCliAdapter(profile, input.config);
       case "google_ai_studio":
         return new GoogleAiStudioAdapter(profile, input.config);
+      case "nvidia_qwen_image":
+        return new NvidiaQwenImageAdapter(profile, input.config);
     }
   } catch (err) {
     if (err instanceof z.ZodError) {
@@ -143,6 +148,7 @@ export async function checkProfile(db: Db, registry: ProviderRegistry, profileId
     }
     if (adapter.transport === "codex_cli") return await (adapter as CodexCliAdapter).check(signal);
     if (adapter.transport === "google_ai_studio") return await (adapter as GoogleAiStudioAdapter).check(signal);
+    if (adapter.transport === "nvidia_qwen_image") return await (adapter as NvidiaQwenImageAdapter).check(signal);
     if (adapter.transport === "openai_images") {
       const url = `${row.base_url!.replace(/\/+$/, "")}/models`;
       const res = await providerFetch(url, { allowedHost: new URL(url).host, signal, headers: { authorization: `Bearer ${resolveSecret(row.secret_ref)}` } });

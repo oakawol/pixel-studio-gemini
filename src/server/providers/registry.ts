@@ -4,7 +4,7 @@ import type { StudioConfig } from "../config";
 import type { Db } from "../db/connection";
 import { DomainFailure } from "../errors";
 import { type Clock, iso } from "../util";
-import { GoogleAiStudioAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
+import { GoogleAiStudioAdapter, NvidiaQwenImageAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
 import { CodexCliAdapter } from "./codex-cli";
 import { FileSimulatedStore, SimulatedProvider } from "./simulated";
 import type { ProviderAdapter } from "./types";
@@ -45,6 +45,7 @@ export const SIMULATED_PROFILE_ID = "simulated";
 export const DEFAULT_BASE_URLS: Record<string, string> = {
   openrouter_images: "https://openrouter.ai/api/v1",
   google_ai_studio: "https://generativelanguage.googleapis.com/v1beta",
+  nvidia_qwen_image: "https://ai.api.nvidia.com/v1/genai",
 };
 
 export function profileView(row: ProviderProfileRow): ProviderProfileView {
@@ -113,6 +114,8 @@ export class ProviderRegistry {
         return new CodexCliAdapter(profile, config);
       case "google_ai_studio":
         return new GoogleAiStudioAdapter(profile, config);
+      case "nvidia_qwen_image":
+        return new NvidiaQwenImageAdapter(profile, config);
       default:
         throw new DomainFailure("capability_missing", tx(`Transporte desconhecido: ${row.transport}`, `Unknown transport: ${row.transport}`), { profileId });
     }

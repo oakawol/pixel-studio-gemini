@@ -23,6 +23,7 @@ export const homeMessages = defineMessages({
         codex_cli: "Codex CLI local (login do ChatGPT)",
         openai_images: "API customizada (contrato OpenAI Images)",
         google_ai_studio: "Google AI Studio (Gemini)",
+        nvidia_qwen_image: "NVIDIA NIM (image models)",
       },
       codexModelPlaceholder: "padrão do Codex",
       codexHint:
@@ -70,6 +71,7 @@ export const homeMessages = defineMessages({
         codex_cli: "Local Codex CLI (ChatGPT login)",
         openai_images: "Custom API (OpenAI Images contract)",
         google_ai_studio: "Google AI Studio (Gemini)",
+        nvidia_qwen_image: "NVIDIA NIM (image models)",
       },
       codexModelPlaceholder: "Codex default",
       codexHint:

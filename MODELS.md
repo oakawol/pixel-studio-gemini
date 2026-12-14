@@ -1,6 +1,6 @@
 # Models, evals and benchmarks
 
-Pixel Studio is provider-agnostic: every AI route is a **provider profile** (Google AI Studio, OpenRouter, OpenAI Images, the local Codex CLI, or the offline simulated provider) with **declared** capabilities. A capability becomes **tested** only after a real run passes. This page summarizes the real-money benchmarks we ran, what they taught us about generating **pixel art with AI**, and which model we recommend for each task.
+Pixel Studio is provider-agnostic: every AI route is a **provider profile** (Google AI Studio, NVIDIA NIM image models, OpenRouter, OpenAI Images, the local Codex CLI, or the offline simulated provider) with **declared** capabilities. A capability becomes **tested** only after a real run passes. This page summarizes the real-money benchmarks we ran, what they taught us about generating **pixel art with AI**, and which model we recommend for each task.
 
 > All numbers come from real API calls through the full Studio pipeline: the persistent job queue, provider adapter, pixel-grid recovery, background-key removal and fit to logical size. Costs are the provider's billed `usage.cost`, not estimates.
 >
@@ -306,3 +306,16 @@ The `google_ai_studio` transport talks directly to the Gemini API at `https://ge
 Generation uses `models/{model}:generateContent` with the prompt and ordered reference images as `inlineData`, and `responseModalities: ["IMAGE", "TEXT"]`. The free profile check reads `models/{model}` and does not generate an image. The API response does not include a price, so cost estimates are shown as unknown. Check usage and billing in Google AI Studio.
 
 Gemini image output has no native alpha channel in this route. Transparent assets use the local chroma-key and background removal pipeline. This route is contract-tested with a local fake server. It has not been benchmarked here yet, so no quality or cost claim is made for it.
+
+
+## NVIDIA NIM image models
+
+The `nvidia_qwen_image` transport is the NVIDIA NIM hosted image transport. The id is kept from the first Qwen-only version so saved profiles keep working. Set one `NVIDIA_API_KEY` in `.env`. The profile stores only the variable name. Pick the model in Settings and create one profile per model you want to use. The same key works for all of them.
+
+Selectable models verified live on 2026-12-14: FLUX.3 Image Klein (`black-forest-labs/flux-3-image-klein`, default) and FLUX.2 Klein 4B (`black-forest-labs/flux.2-klein-4b`). Qwen-Image, Qwen-Image 2512 and Stable Diffusion 3.5 Large returned 404 on the hosted route that day. FLUX.1 Dev and Schnell returned 410 end of life on 2026-12-06. Those dead models are not selectable.
+
+Each model posts to `https://ai.api.nvidia.com/v1/genai/{model}` with a Bearer key. Both working routes accept only `{ prompt }`. Seed and mode return 422 extra inputs. The image returns as base64 in `artifacts[].base64`.
+
+Hosted preview limit: NVIDIA's hosted editing routes accept only predefined example images (`data:image/png;example_id,N`), not a user's own reference image. Pixel Studio therefore declares every hosted NVIDIA model as text-to-image only and rejects project references before any provider call. Reference editing needs Google AI Studio, OpenRouter, OpenAI Images, Codex CLI, or a self-hosted NIM.
+
+The profile check only verifies that the key is configured and does not generate an image. The API response does not include a price, so cost estimates are shown as unknown. These routes are contract-tested with a local fake server. They have not been benchmarked here yet, so no quality or cost claim is made for them.

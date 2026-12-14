@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Open-source AI pixel art studio for game developers.</strong><br>
-  Generate, edit, animate and export game-ready <b>sprites</b>, <b>item icons</b>, <b>sprite sheets</b>, <b>seamless textures</b>, <b>autotile tilesets</b>, <b>tile maps</b> and <b>game UI</b> with exact pixel-grid control. Works with <b>Google AI Studio (Gemini)</b>, any image model (GPT Image, Gemini, Seedream, FLUX and Qwen via OpenRouter), OpenAI Images, or your local <b>Codex CLI</b> on a ChatGPT plan, with no API key.
+  Generate, edit, animate and export game-ready <b>sprites</b>, <b>item icons</b>, <b>sprite sheets</b>, <b>seamless textures</b>, <b>autotile tilesets</b>, <b>tile maps</b> and <b>game UI</b> with exact pixel-grid control. Works with <b>Google AI Studio (Gemini)</b>, <b>NVIDIA NIM image models</b>, any image model (GPT Image, Gemini, Seedream, FLUX and Qwen via OpenRouter), OpenAI Images, or your local <b>Codex CLI</b> on a ChatGPT plan, with no API key.
 </p>
 
 <p align="center">
@@ -182,7 +182,7 @@ python/.venv/bin/python -I scripts/showcase-codex.py <date>
 - **Ordered image references**, each with a role (identity, palette, style, pose...) and its own instruction.
 - **Plan preview before any charge:** compiled prompt, provider, required capabilities and cost estimate. Budget caps block over-limit requests.
 - **Idempotent, resumable jobs:** a double click never charges twice, and a crashed worker resumes by polling the provider instead of resubmitting.
-- **Provider profiles with honest capabilities:** Google AI Studio (Gemini), OpenRouter (any image model), OpenAI Images and the local Codex CLI. A capability counts as "tested" only after a real run.
+- **Provider profiles with honest capabilities:** Google AI Studio (Gemini), NVIDIA NIM image models, OpenRouter (any image model), OpenAI Images and the local Codex CLI. A capability counts as "tested" only after a real run.
 
 ### Pixel-perfect post-processing (Python + Pillow)
 - **Pixel grid detection ("unzoom"):** recovers art drawn on fractional cells at its native resolution.
@@ -349,6 +349,19 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The key stays in `.env` on 
 
 The default endpoint is `https://generativelanguage.googleapis.com/v1beta`. Reference images are sent with the prompt. Gemini does not return a native alpha channel, so transparent sprites use the local background removal pipeline.
 
+### Use NVIDIA NIM image models
+
+1. Create one NVIDIA API key at [build.nvidia.com](https://build.nvidia.com/qwen/qwen-image). Sign in, open **Get API Key**, and generate a key. The same key works for every NVIDIA model below.
+2. Put it in `.env` as `NVIDIA_API_KEY=...`
+3. Open **Settings**, choose **NVIDIA NIM (image models)**, pick the model from the dropdown, and save the profile. Create one profile per model you want to use, for example `nvidia-flux3` and `nvidia-flux2`. Every profile uses the same `NVIDIA_API_KEY` secret variable.
+4. Click **Test at no cost**. This only checks that the key is configured. It does not generate an image.
+
+Selectable models verified live on 2026-12-14: FLUX.3 Image Klein (`black-forest-labs/flux-3-image-klein`, default) and FLUX.2 Klein 4B (`black-forest-labs/flux.2-klein-4b`). Qwen-Image, Qwen-Image 2512 and Stable Diffusion 3.5 Large returned 404 on the hosted route that day. FLUX.1 Dev and Schnell returned 410 end of life on 2026-12-06. Those dead models are not selectable.
+
+Each model posts to `https://ai.api.nvidia.com/v1/genai/{model}` with the key as a Bearer token. The image returns as base64 in `artifacts[].base64`. No NVIDIA model here returns a native alpha channel, so transparent sprites use the local background removal pipeline.
+
+Hosted NVIDIA preview limit: these routes are text-to-image only in Pixel Studio. NVIDIA's hosted editing preview accepts only predefined example images, not your own project reference images. For reference editing, use Google AI Studio, OpenRouter, OpenAI Images or Codex CLI.
+
 ### Create your first sprite
 
 Create a project. In **Creation**, choose a character or item icon, describe it, and select **Simulated** to try the workflow offline. With a compatible real model, use **Add images** to attach references or reuse project sprites, then set each image's role (such as identity, style, or palette). Review the result in the **Library**, then **Animate** an approved character or **Export** files for your game.
@@ -475,7 +488,7 @@ flowchart LR
   API --> DB[(SQLite<br/>catalog · jobs · revisions)]
   API --> Blobs[(Content-addressed<br/>blob store)]
   Worker[Worker<br/>lease · heartbeat · fencing] --> DB
-  Worker --> Providers{{Provider adapters<br/>Google AI Studio · OpenRouter · OpenAI · Codex CLI · Simulated}}
+  Worker --> Providers{{Provider adapters<br/>Google AI Studio · NVIDIA NIM image models · OpenRouter · OpenAI · Codex CLI · Simulated}}
   Worker --> Py[Python pipeline<br/>Pillow · JSON over stdio]
   Py --> Blobs
   API --> Export[Portable ZIP<br/>manifest v1 + JSON Schemas]
@@ -491,6 +504,7 @@ flowchart LR
 | Provider | Text-to-image | References | Native mask inpainting | Skeleton animation | Notes |
 |---|---|---|---|---|---|
 | **Google AI Studio** (Gemini, `GEMINI_API_KEY`) | ✅ | ✅ up to 14 | via candidate + composite | via sprite sheet + pose guide | default model `gemini-3.1-flash-lite-image`; no native alpha, local background removal |
+| **NVIDIA NIM image models** (`NVIDIA_API_KEY`) | ✅ | — hosted preview text only | — | — | one key for FLUX.3 Image Klein (default) and FLUX.2 Klein 4B, verified live 2026-12-14; Qwen-Image hosted route returned 404 that day; no native alpha |
 | **OpenRouter** (any image model) | ✅ | ✅ | via candidate + composite | via sprite sheet + pose guide | Benchmarked: GPT Image, Gemini, Seedream, FLUX, Qwen, MAI |
 | **OpenAI Images** | ✅ | ✅ | ✅ (alpha mask) | — | contract-tested |
 | **Codex CLI** (local, `codex login`) | ✅ | ✅ up to 5 | via candidate + composite | via sprite sheet + pose guide | uses your ChatGPT plan, no API key in the Studio; one headless `codex exec` turn per image in a read-only sandbox |
