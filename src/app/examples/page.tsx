@@ -128,7 +128,7 @@ export default async function ExamplesPage({
           );
         })}
         <p className="examples-meta">
-          {t.scripts} <code>showcase-real.ts</code>, <code>codex-real.ts</code>, <code>evaluate-models.ts</code>.
+          {t.scripts} <code>showcase-real.ts</code>, <code>evaluate-models.ts</code>.
         </p>
       </section>
     </main>

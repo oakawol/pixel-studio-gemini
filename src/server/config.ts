@@ -32,6 +32,9 @@ export interface StudioConfig {
   pythonTimeoutMs: number;
   /** Prazo da reserva de um job; o worker renova a cada terço. */
   leaseMs: number;
+  authRequired: boolean;
+  premiumEmails: string[];
+  dailyGenerationLimit: number;
 }
 
 /** Raiz do repositório. Next empacota o servidor, então usamos o diretório de trabalho (scripts npm rodam na raiz). */
@@ -61,6 +64,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): StudioConfig {
     rasterLimits: { maxBytes: 64 * 1024 * 1024, maxWidth: 8192, maxHeight: 8192, maxPixels: 4096 * 4096, maxFrames: 256 },
     pythonTimeoutMs: Number(env.PIXEL_STUDIO_PYTHON_TIMEOUT_MS ?? 60_000),
     leaseMs: Number(env.PIXEL_STUDIO_LEASE_MS ?? 30_000),
+    authRequired: (env.PIXEL_STUDIO_AUTH_REQUIRED ?? (env.NODE_ENV === "production" ? "1" : "0")) === "1",
+    premiumEmails: (env.PIXEL_STUDIO_PREMIUM_EMAILS ?? "oakawol@gmail.com").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
+    dailyGenerationLimit: Number(env.PIXEL_STUDIO_DAILY_GENERATION_LIMIT ?? 10),
   };
 }
 

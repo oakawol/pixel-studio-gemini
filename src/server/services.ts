@@ -30,6 +30,7 @@ import { sniff } from "./media/inspect";
 import { assertPlanCapabilities, assetReferenceLimits } from "./providers/plan-limits";
 import { getProfileRow, listProfiles } from "./providers/registry";
 import { pythonInfo, type PythonInfo } from "./python/bridge";
+import { recordGenerationUsage, type AuthUser } from "./auth";
 import type { Studio } from "./studio";
 import { isoAfter, slugify } from "./util";
 
@@ -347,7 +348,7 @@ export function jobOutput(studio: Studio, projectId: string, jobId: string, inde
   return { ...output, result };
 }
 
-export function submitJob(studio: Studio, projectId: string, input: z.infer<typeof SubmitJobInput>, idempotencyKey: string) {
+export function submitJob(studio: Studio, projectId: string, input: z.infer<typeof SubmitJobInput>, idempotencyKey: string, user: AuthUser | null = null) {
   getProject(studio.db, projectId);
   if (input.kind === "generation") {
     const { plan, planDigest, targetAssetId } = input.request;
@@ -392,7 +393,16 @@ export function submitJob(studio: Studio, projectId: string, input: z.infer<type
     }
     request = { operation: input.request.operation, inputs, recipe: input.request.recipe };
   }
-  const { job, created } = studio.queue.enqueue({ projectId, kind: input.kind, request, idempotencyKey });
+  if (input.kind === "generation" && studio.config.authRequired && !user) {
+    throw new DomainFailure("validation_failed", tx("Faça login para gerar", "Log in to generate"));
+  }
+  const { job, created } = studio.queue.enqueue({
+    projectId,
+    kind: input.kind,
+    request,
+    idempotencyKey,
+    apply: input.kind === "generation" && user ? (jobId) => recordGenerationUsage(studio, user, jobId) : undefined,
+  });
   return { job: jobView(studio, job), created };
 }
 

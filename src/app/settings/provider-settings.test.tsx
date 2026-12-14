@@ -4,10 +4,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ProviderSettings } from "./provider-settings";
 
 const endpoint = "/api/v1/settings/providers";
-const codex = {
-  id: "codex-local", name: "Local workstation", transport: "codex_cli", config: {}, simulated: false,
-  capabilities: { generate_asset: ["text_to_image"] }, matrix: [], unavailable: null,
-};
 const openRouter = {
   id: "router-mini", name: "Remote model", transport: "openrouter_images", model: "openai/gpt-image-1-mini",
   config: {}, simulated: false, secretRef: "STUDIO_ROUTER_KEY", secretConfigured: true,
@@ -23,29 +19,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-it("shows how to recover a signed-out Codex, then updates readiness without submitting a job", async () => {
-  let signedIn = false;
-  fetchProviders.mockImplementation(async (url, init) => {
-    if (url === endpoint && !init?.method) return Response.json({ profiles: [codex] });
-    if (url === `${endpoint}/codex-local/check` && init?.method === "POST") {
-      return Response.json({ ok: signedIn, message: signedIn ? "Image tool is available" : "Sign-in required" });
-    }
-    throw new Error(`Unexpected request: ${init?.method} ${url}`);
-  });
-  render(<ProviderSettings />);
-  const connection = screen.getByRole("region", { name: "Codex connection" });
-  expect(await within(connection).findByText("Sign-in required")).toBeTruthy();
-  expect(within(connection).getByText("Needs attention")).toBeTruthy();
-  expect(within(connection).getByText("codex login")).toBeTruthy();
-
-  signedIn = true;
-  fireEvent.click(within(connection).getByRole("button", { name: "Refresh status" }));
-  expect(await within(connection).findByText("Image tool is available")).toBeTruthy();
-  expect(within(connection).getByText("Ready")).toBeTruthy();
-  expect(within(connection).queryByText("codex login")).toBeNull();
-  expect(fetchProviders.mock.calls.map(([url]) => url)).toEqual([endpoint, `${endpoint}/codex-local/check`, endpoint, `${endpoint}/codex-local/check`]);
 });
 
 it("edits and checks a remote profile using only the credential reference, invalidating an older test", async () => {
@@ -87,7 +60,7 @@ it("does not save invalid JSON and shows field-level validation returned by the 
     ? Response.json({ code: "validation_failed", details: { issues: [{ path: ["baseUrl"], message: "Use HTTPS or a loopback address" }] } }, { status: 422 })
     : Response.json({ profiles: [] }));
   render(<ProviderSettings />);
-  await screen.findByText("Codex not configured");
+  await screen.findByRole("region", { name: "Add or update a profile" });
   const editor = screen.getByRole("region", { name: "Add or update a profile" });
   const profile = within(editor);
   fireEvent.change(profile.getByRole("combobox", { name: "Transport" }), { target: { value: "openai_images" } });

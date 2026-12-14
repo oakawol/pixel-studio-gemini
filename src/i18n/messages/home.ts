@@ -20,14 +20,10 @@ export const homeMessages = defineMessages({
     settings: {
       transports: {
         openrouter_images: "OpenRouter Images",
-        codex_cli: "Codex CLI local (login do ChatGPT)",
         openai_images: "API customizada (contrato OpenAI Images)",
         google_ai_studio: "Google AI Studio (Gemini)",
         nvidia_qwen_image: "NVIDIA NIM (image models)",
       },
-      codexModelPlaceholder: "padrão do Codex",
-      codexHint:
-        "Usa o `codex` instalado nesta máquina e o login feito com `codex login`; nenhuma chave passa pelo Studio. Cada imagem é um turno do Codex que consome a cota do seu plano. O modelo, se informado, é o que conduz o turno; a imagem sai da ferramenta de imagem embutida do Codex.",
       saved: "Perfil salvo. As capacidades ficam como declaradas até um ensaio as qualificar.",
       checking: "Verificando…",
       profiles: "Perfis",
@@ -68,14 +64,10 @@ export const homeMessages = defineMessages({
     settings: {
       transports: {
         openrouter_images: "OpenRouter Images",
-        codex_cli: "Local Codex CLI (ChatGPT login)",
         openai_images: "Custom API (OpenAI Images contract)",
         google_ai_studio: "Google AI Studio (Gemini)",
         nvidia_qwen_image: "NVIDIA NIM (image models)",
       },
-      codexModelPlaceholder: "Codex default",
-      codexHint:
-        "Uses the `codex` installed on this machine and the login done with `codex login`; no key goes through the Studio. Each image is one Codex turn that uses your plan's quota. The model, if set, drives the turn; the image comes from Codex's built-in image tool.",
       saved: "Profile saved. Capabilities stay as declared until a trial run qualifies them.",
       checking: "Checking…",
       profiles: "Profiles",

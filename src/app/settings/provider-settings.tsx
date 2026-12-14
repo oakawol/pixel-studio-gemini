@@ -19,7 +19,7 @@ interface ProfileRow extends ProviderProfileView {
 type ModelField = "required" | "optional";
 
 const TRANSPORTS: Record<
-  "google_ai_studio" | "nvidia_qwen_image" | "openrouter_images" | "codex_cli" | "openai_images",
+  "google_ai_studio" | "nvidia_qwen_image" | "openrouter_images" | "openai_images",
   { base: "required" | "optional" | "none"; secret: boolean; model: ModelField; modelPlaceholder: string | null; idPlaceholder: string; hint?: boolean; example: Record<string, unknown> }
 > = {
   google_ai_studio: {
@@ -45,16 +45,6 @@ const TRANSPORTS: Record<
     modelPlaceholder: "openai/gpt-image-1-mini",
     idPlaceholder: "openrouter-mini",
     example: {},
-  },
-  codex_cli: {
-    base: "none",
-    secret: false,
-    model: "optional",
-    // Sem modelo fixo: o texto do campo vem do catálogo (padrão do Codex).
-    modelPlaceholder: null,
-    idPlaceholder: "codex-local",
-    hint: true,
-    example: { reasoningEffort: "low", maxReferences: 5, transparent: true, timeoutMs: 600000 },
   },
   openai_images: {
     base: "required",
@@ -97,7 +87,6 @@ export function ProviderSettings() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [codexChecks, setCodexChecks] = useState<Record<string, Check>>({});
   const [manualChecks, setManualChecks] = useState<Record<string, Check | "pending">>({});
   const refreshController = useRef<AbortController | null>(null);
   const spec = TRANSPORTS[transport];
@@ -111,8 +100,6 @@ export function ProviderSettings() {
       const { profiles } = await apiFetch<{ profiles: ProfileRow[] }>("/settings/providers", { signal });
       if (signal.aborted) return;
       setProfiles(profiles);
-      const results = await Promise.all(profiles.filter((p) => p.transport === "codex_cli").map(async (p) => [p.id, await checkProfile(p.id, signal)] as const));
-      if (!signal.aborted) setCodexChecks(Object.fromEntries(results));
     } catch (error) {
       if (!signal.aborted) setLoadError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -185,12 +172,10 @@ export function ProviderSettings() {
     setManualChecks((c) => c[id] === "pending" ? { ...c, [id]: result } : c);
   }
 
-  function renderProfile(p: ProfileRow, codex: boolean) {
+  function renderProfile(p: ProfileRow) {
     const t = p.transport;
-    const result = codex ? codexChecks[p.id] : manualChecks[p.id];
-    const profileStatus = codex
-      ? loading ? m.checking : loadError ? s.unavailable : result && result !== "pending" && result.ok ? s.ready : s.needsAttention
-      : p.unavailable ? s.unavailable : p.simulated ? s.offline : s.available;
+    const result = manualChecks[p.id];
+    const profileStatus = p.unavailable ? s.unavailable : p.simulated ? s.offline : s.available;
     return (
       <li className={styles.profile} key={p.id}>
         <div className={styles.profileHeading}>
@@ -198,14 +183,14 @@ export function ProviderSettings() {
             <strong>{p.name}</strong>
             <p className="small muted">
               {isTransport(t) ? m.transports[t] : p.simulated ? s.offline : t}
-              {p.model ? ` · ${p.model}` : codex ? ` · ${m.codexModelPlaceholder}` : ""}
+              {p.model ? ` · ${p.model}` : ""}
               {p.secretRef ? ` ${m.secretIn(p.secretRef, p.secretConfigured)}` : ""}
             </p>
           </div>
-          <span className={styles.status} data-ready={codex && !loading && !loadError && result !== "pending" && result?.ok ? "true" : undefined}>{profileStatus}</span>
+          <span className={styles.status}>{profileStatus}</span>
         </div>
-        {!codex && p.unavailable && <p className="small error">{text(p.unavailable)}</p>}
-        {(!codex || (!loading && !loadError)) && result && (
+        {p.unavailable && <p className="small error">{text(p.unavailable)}</p>}
+        {result && (
           <p role="status" className={result !== "pending" && !result.ok ? "small error" : "small muted"}>
             {result === "pending" ? m.checking : text(result.message)}
           </p>
@@ -219,7 +204,7 @@ export function ProviderSettings() {
               {s.edit}
             </a>
           )}
-          {!codex && !p.simulated && (
+          {!p.simulated && (
             <button type="button" className="secondary" disabled={result === "pending" || saving} onClick={() => void check(p.id)}>
               {m.testFree}
             </button>
@@ -240,42 +225,23 @@ export function ProviderSettings() {
     );
   }
 
-  const codexProfiles = profiles?.filter((p) => p.transport === "codex_cli");
-  const otherProfiles = profiles?.filter((p) => p.transport !== "codex_cli");
+  const otherProfiles = profiles;
   return (
     <>
-      <section className={styles.connection} aria-labelledby="codex-connection">
+      <section className={styles.connection}>
         <div className={styles.connectionHeading}>
           <div>
-            <h2 id="codex-connection">{s.codexTitle}</h2>
-            <p className="muted">{s.codexChecks}</p>
+            <h2>{m.profiles}</h2>
           </div>
           <button type="button" className="secondary" disabled={loading || saving} onClick={() => void refresh()}>{s.refresh}</button>
         </div>
         {loadError && <p role="alert" className="error">{s.profileLoadFailed} {loadError}</p>}
         {loading && <p role="status" className="small muted">{m.checking}</p>}
-        {codexProfiles?.length ? (
-          <>
-            <ul className={styles.profiles}>{codexProfiles.map((p) => renderProfile(p, true))}</ul>
-            {!loading && !loadError && codexProfiles.some((p) => codexChecks[p.id]?.ok === false) && (
-              <p className="small muted">{s.signIn} <code>codex login</code> {s.thenRefresh}</p>
-            )}
-          </>
-        ) : !loading && !loadError ? (
-          <div className={styles.notConfigured}>
-            <strong>{s.notConfigured}</strong>
-            <p className="small muted">{s.install} <code>codex login</code> {s.thenSave}</p>
-            <a className="button" href="#profile-editor" aria-disabled={saving || undefined} onClick={(event) => {
-              if (saving) event.preventDefault();
-              else if (transport !== "codex_cli" || editing) selectForm("codex_cli");
-            }}>{s.configure}</a>
-          </div>
-        ) : null}
       </section>
       {!!otherProfiles?.length && (
         <section aria-labelledby="provider-profiles">
           <h2 id="provider-profiles">{m.profiles}</h2>
-          <ul className={styles.profiles}>{otherProfiles.map((p) => renderProfile(p, false))}</ul>
+          <ul className={styles.profiles}>{otherProfiles.map((p) => renderProfile(p))}</ul>
         </section>
       )}
       <section id="profile-editor" tabIndex={-1} aria-labelledby="profile-editor-title">
@@ -287,7 +253,6 @@ export function ProviderSettings() {
           {spec.secret ? m.secretNote : ""}
           {m.noGeneration}
         </p>
-        {spec.hint && <p className="muted small">{m.codexHint}</p>}
         <form onSubmit={save} className={styles.form} aria-busy={saving}>
           <label>
             {m.transport}
@@ -338,7 +303,7 @@ export function ProviderSettings() {
                 ))}
               </select>
             ) : (
-              <input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder={spec.modelPlaceholder ?? m.codexModelPlaceholder} required={spec.model === "required"} />
+              <input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder={spec.modelPlaceholder ?? ""} required={spec.model === "required"} />
             )}
           </label>
           {transport === "nvidia_qwen_image" && (

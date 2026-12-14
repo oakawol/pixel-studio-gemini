@@ -1,3 +1,4 @@
+import type { AuthUser } from "../auth";
 import { type LocalizedText, type TextValue, tx } from "@/i18n/locales";
 import { z } from "zod";
 import {
@@ -128,7 +129,7 @@ export function motionAssetFor(studio: Studio, projectId: string, base: AssetVie
   return row ? getAsset(studio.db, projectId, row.id) : createAsset(studio.db, studio.clock, { projectId, family: "character", kind: "motion", name });
 }
 
-export function runAnimation(studio: Studio, projectId: string, raw: RunAnimationInput) {
+export function runAnimation(studio: Studio, projectId: string, raw: RunAnimationInput, user: AuthUser | null = null) {
   const input = RunAnimationInput.parse(raw);
   const planned = buildAnimationPlan(studio, projectId, input.plan);
   if (input.oneClick) {
@@ -160,15 +161,15 @@ export function runAnimation(studio: Studio, projectId: string, raw: RunAnimatio
     target = temporalTarget(studio, projectId, planned.plan);
   }
   const key = `animation:${planned.digest}:${input.variation}`;
-  const { job, created } = submitJob(studio, projectId, { kind: "generation", request: { plan: planned.plan, planDigest: planned.digest, targetAssetId: target.id } }, key);
+  const { job, created } = submitJob(studio, projectId, { kind: "generation", request: { plan: planned.plan, planDigest: planned.digest, targetAssetId: target.id } }, key, user);
   return { job, created, targetAssetId: target.id, idempotencyKey: key, ...planned };
 }
 
 /** Rota HTTP: a correção com máscara confere a máscara antes de enfileirar (máscara vazia = zero envios). */
-export async function runAnimationChecked(studio: Studio, projectId: string, raw: RunAnimationInput) {
+export async function runAnimationChecked(studio: Studio, projectId: string, raw: RunAnimationInput, user: AuthUser | null = null) {
   const input = RunAnimationInput.parse(raw);
   if (input.plan.operation === "correct_frame") await inspectCorrectionMask(studio, projectId, input.plan.maskUploadId);
-  return runAnimation(studio, projectId, input);
+  return runAnimation(studio, projectId, input, user);
 }
 
 // ---------------------------------------------------------------------------

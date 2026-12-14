@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Open-source AI pixel art studio for game developers.</strong><br>
-  Generate, edit, animate and export game-ready <b>sprites</b>, <b>item icons</b>, <b>sprite sheets</b>, <b>seamless textures</b>, <b>autotile tilesets</b>, <b>tile maps</b> and <b>game UI</b> with exact pixel-grid control. Works with <b>Google AI Studio (Gemini)</b>, <b>NVIDIA NIM image models</b>, any image model (GPT Image, Gemini, Seedream, FLUX and Qwen via OpenRouter), OpenAI Images, or your local <b>Codex CLI</b> on a ChatGPT plan, with no API key.
+  Generate, edit, animate and export game-ready <b>sprites</b>, <b>item icons</b>, <b>sprite sheets</b>, <b>seamless textures</b>, <b>autotile tilesets</b>, <b>tile maps</b> and <b>game UI</b> with exact pixel-grid control. Works with <b>Google AI Studio (Gemini)</b>, <b>NVIDIA NIM image models</b>, any image model (GPT Image, Gemini, Seedream, FLUX and Qwen via OpenRouter), OpenAI Images.
 </p>
 
 <p align="center">
@@ -151,18 +151,6 @@ These come from the real-model trials of the newer features ([MODELS.md](MODELS.
   <img src="docs/images/furniture.png" alt="Pixel art furniture extraction: a generated room, the table removed with the rug rebuilt by inpainting, and the table moved as a reusable prop" width="1024">
 </p>
 
-### Generated with a ChatGPT plan through the local Codex CLI
-
-The same pipeline, driven by the [Codex CLI](https://github.com/openai/codex) installed on the machine, with no API key in Pixel Studio.
-- Each image is one headless `codex exec` turn using Codex's built-in image tool, at about 45 s per image.
-- The cost is one generation of the plan quota per image.
-- 7 of 7 jobs succeeded on the first attempt, and the mana potion used the red potion as a style reference.
-- The cape edit is an inpaint: **0 pixels changed outside the mask** (691 changed inside it), checked independently.
-
-<p align="center">
-  <img src="docs/images/codex.png" alt="Pixel art generated through the Codex CLI: red potion, sword, blue mana potion in the potion's style, a knight, an oak tree, and the knight with its cape recolored to blue by inpainting" width="1004">
-</p>
-
 ### Reproduce the gallery
 
 ```sh
@@ -171,8 +159,6 @@ npx tsx scripts/showcase-real.ts --max-usd=1.8 --yes  # 22 generations through t
 npx tsx scripts/showcase-inpaint.ts --max-usd=0.2 --yes
 python/.venv/bin/python -I scripts/showcase-compose.py reports/vitrine/<date>
 python/.venv/bin/python -I scripts/showcase-features.py <date>   # states, scenes and rooms from the feature trials
-npx tsx scripts/codex-real.ts --yes                                  # Codex CLI trial (7 images from your ChatGPT plan)
-python/.venv/bin/python -I scripts/showcase-codex.py <date>
 ```
 
 ## Features
@@ -182,7 +168,7 @@ python/.venv/bin/python -I scripts/showcase-codex.py <date>
 - **Ordered image references**, each with a role (identity, palette, style, pose...) and its own instruction.
 - **Plan preview before any charge:** compiled prompt, provider, required capabilities and cost estimate. Budget caps block over-limit requests.
 - **Idempotent, resumable jobs:** a double click never charges twice, and a crashed worker resumes by polling the provider instead of resubmitting.
-- **Provider profiles with honest capabilities:** Google AI Studio (Gemini), NVIDIA NIM image models, OpenRouter (any image model), OpenAI Images and the local Codex CLI. A capability counts as "tested" only after a real run.
+- **Provider profiles with honest capabilities:** Google AI Studio (Gemini), NVIDIA NIM image models, OpenRouter (any image model), OpenAI Images. A capability counts as "tested" only after a real run.
 
 ### Pixel-perfect post-processing (Python + Pillow)
 - **Pixel grid detection ("unzoom"):** recovers art drawn on fractional cells at its native resolution.
@@ -360,7 +346,7 @@ Selectable models verified live on 2026-12-14: FLUX.3 Image Klein (`black-forest
 
 Each model posts to `https://ai.api.nvidia.com/v1/genai/{model}` with the key as a Bearer token. The image returns as base64 in `artifacts[].base64`. No NVIDIA model here returns a native alpha channel, so transparent sprites use the local background removal pipeline.
 
-Hosted NVIDIA preview limit: these routes are text-to-image only in Pixel Studio. NVIDIA's hosted editing preview accepts only predefined example images, not your own project reference images. For reference editing, use Google AI Studio, OpenRouter, OpenAI Images or Codex CLI.
+Hosted NVIDIA preview limit: these routes are text-to-image only in Pixel Studio. NVIDIA's hosted editing preview accepts only predefined example images, not your own project reference images. For reference editing, use Google AI Studio, OpenRouter, OpenAI Images.
 
 ### Create your first sprite
 
@@ -375,27 +361,9 @@ Create a project. In **Creation**, choose a character or item icon, describe it,
 3. Keep **Automatic** or pick a compatible model. With the recommended routes configured, the Studio selects GPT Image 2.6 Flare for characters from text, GPT Image 1 Mini for text-only icons, and Gemini 3.1 Flash Image for reference-guided creation. It updates the automatic choice as the request changes; a manual override stays selected until you change it.
 4. Review the destination, references, and available cost estimate before confirming an external send. **Simulated** stays available for offline text-only tests; it does not produce AI artwork. See [MODELS.md](MODELS.md) for the measured trade-offs.
 
-### Use your ChatGPT plan through the Codex CLI
-
-No API key needed: Pixel Studio can drive the [Codex CLI](https://github.com/openai/codex) installed on the same machine, which generates images with its built-in image tool on your ChatGPT plan.
-
-```sh
-npm install -g @openai/codex   # 0.144 or newer
-codex login                    # sign in with ChatGPT once
-```
-
-In **Settings**, add a profile with the transport **Codex CLI local**. It takes no URL and no secret, and the model is optional. The Codex connection panel checks the version, login and `imagegen` skill when opened or refreshed, without starting a turn.
-
-Each image is one headless `codex exec` turn with these properties:
-- read-only sandbox, temporary working directory, `--ephemeral`;
-- the Studio's own keys are stripped from the environment;
-- the PNG is read byte for byte from the folder Codex creates for that session.
-
-The cost is counted in **generations** of your plan quota, not dollars.
-
 ## Agent skill
 
-Install the [Pixel Studio skill](skills/pixel-studio/SKILL.md) in your game project to use the local Studio API from a compatible coding agent (such as Codex, Claude Code, or OpenCode):
+Install the [Pixel Studio skill](skills/pixel-studio/SKILL.md) in your game project to use the local Studio API from a compatible coding agent (such as Claude Code, or OpenCode):
 
 ```sh
 npx skills add oakawol/pixel-studio-gemini --skill pixel-studio
@@ -488,7 +456,7 @@ flowchart LR
   API --> DB[(SQLite<br/>catalog · jobs · revisions)]
   API --> Blobs[(Content-addressed<br/>blob store)]
   Worker[Worker<br/>lease · heartbeat · fencing] --> DB
-  Worker --> Providers{{Provider adapters<br/>Google AI Studio · NVIDIA NIM image models · OpenRouter · OpenAI · Codex CLI · Simulated}}
+  Worker --> Providers{{Provider adapters<br/>Google AI Studio · NVIDIA NIM image models · OpenRouter · OpenAI · Simulated}}
   Worker --> Py[Python pipeline<br/>Pillow · JSON over stdio]
   Py --> Blobs
   API --> Export[Portable ZIP<br/>manifest v1 + JSON Schemas]
@@ -507,7 +475,6 @@ flowchart LR
 | **NVIDIA NIM image models** (`NVIDIA_API_KEY`) | ✅ | — hosted preview text only | — | — | one key for FLUX.3 Image Klein (default) and FLUX.2 Klein 4B, verified live 2026-12-14; Qwen-Image hosted route returned 404 that day; no native alpha |
 | **OpenRouter** (any image model) | ✅ | ✅ | via candidate + composite | via sprite sheet + pose guide | Benchmarked: GPT Image, Gemini, Seedream, FLUX, Qwen, MAI |
 | **OpenAI Images** | ✅ | ✅ | ✅ (alpha mask) | — | contract-tested |
-| **Codex CLI** (local, `codex login`) | ✅ | ✅ up to 5 | via candidate + composite | via sprite sheet + pose guide | uses your ChatGPT plan, no API key in the Studio; one headless `codex exec` turn per image in a read-only sandbox |
 | **Simulated** | ✅ | ✅ | ✅ | ✅ | offline and free, for development and demos |
 
 Benchmarks, costs and per-task recommendations are in **[MODELS.md](MODELS.md)**.
@@ -553,7 +520,6 @@ The table lists where each feature area has behavioral checks. A server or pipel
 | Feature area | Automated checks |
 | --- | --- |
 | **Projects, onboarding and style** | [Browser onboarding](e2e/studio.spec.ts), [versioned style](src/server/catalog/style.test.ts) and [strict/guided palettes on generated art](src/server/jobs/generation.test.ts). |
-| **Generation and providers** | [Generate, review, export in the browser](e2e/studio.spec.ts), [ordered references](src/server/jobs/generation-references.test.ts), [plan, idempotency and recovery](src/server/regression/routes.test.ts), [provider setup](src/app/settings/provider-settings.test.tsx), [HTTP adapters](src/server/providers/adapters.test.ts) and [Codex CLI](src/server/providers/codex-cli.test.ts). |
 | **Raster post-processing** | [Pipeline outputs](python/tests/test_operations.py) and [upload, process, cache and chain](src/server/jobs/local-process.test.ts). |
 | **Inpainting and comparison** | [Draw a mask on a resized canvas and inspect exact pixel differences in Chromium](e2e/inpaint.spec.ts); [native and local-composite routes](src/server/inpaint.test.ts) verify protected RGBA bytes. |
 | **Animation, views and skeletons** | [Presets, direction gaps, rigs, retiming and playback](src/server/animation/animation.test.ts) and [frame construction](python/tests/test_animation.py). |
@@ -594,7 +560,6 @@ Design rules the code follows:
 - [ ] Music and sound effects
 - [x] Native exports: Tiled (TMX/TMJ), Godot, Unity, Aseprite, GIF
 - [x] English and Portuguese UI
-- [x] Local Codex CLI provider (ChatGPT plan, no API key)
 
 ## FAQ
 

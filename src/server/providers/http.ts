@@ -174,9 +174,9 @@ export function toDataUrl(bytes: Uint8Array, mime: string): string {
 }
 
 /** Resolve o segredo pelo nome da variável de ambiente, só no processo que chama o provedor. */
-export function resolveSecret(secretRef: string | null): string {
+export function resolveSecret(secretRef: string | null, vaultValue?: string | null): string {
   if (!secretRef) throw new DomainFailure("capability_missing", tx("Perfil sem referência de credencial", "Provider profile has no credential reference"));
-  const value = process.env[secretRef];
+  const value = vaultValue || process.env[secretRef];
   if (!value) throw new DomainFailure("capability_missing", tx(`Credencial ausente: defina a variável de ambiente ${secretRef} no servidor`, `Missing credential: set the ${secretRef} environment variable on the server`));
   return value;
 }

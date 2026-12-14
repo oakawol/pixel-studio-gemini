@@ -1,3 +1,4 @@
+import type { AuthUser } from "../auth";
 import { z } from "zod";
 import { Direction, Id, type OverlayPayload, Slug } from "@/contracts";
 import { type TextValue, tx } from "@/i18n/locales";
@@ -203,7 +204,7 @@ export const RunCoverageInput = z.strictObject({
   variation: z.number().int().min(0).max(999).default(0),
 });
 
-export async function runCoverage(studio: Studio, projectId: string, raw: z.input<typeof RunCoverageInput>) {
+export async function runCoverage(studio: Studio, projectId: string, raw: z.input<typeof RunCoverageInput>, user: AuthUser | null = null) {
   const input = RunCoverageInput.parse(raw);
   const planned = await buildOverlayCoveragePlan(studio, projectId, input.plan);
   if (planned.costCheck.kind === "unknown" && !input.allowUnknownCost) {
@@ -220,7 +221,7 @@ export async function runCoverage(studio: Studio, projectId: string, raw: z.inpu
     targetAssetId = existing?.id ?? createAsset(studio.db, studio.clock, { projectId, family: "equipment", kind: "overlay", name }).id;
   }
   const key = `equipment:${planned.digest}:${input.variation}`;
-  const { job, created } = submitJob(studio, projectId, { kind: "generation", request: { plan: planned.plan, planDigest: planned.digest, targetAssetId } }, key);
+  const { job, created } = submitJob(studio, projectId, { kind: "generation", request: { plan: planned.plan, planDigest: planned.digest, targetAssetId } }, key, user);
   return { ...planned, job, created, targetAssetId, idempotencyKey: key };
 }
 

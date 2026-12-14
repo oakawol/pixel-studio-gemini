@@ -2,7 +2,7 @@ import type { Capability, PlanOperation } from "@/contracts";
 import type { ProviderSubmitRequest } from "../providers/types";
 
 /**
- * Capacidades do cartão D1 em rotas genéricas de imagem (OpenRouter, Codex
+ * Capacidades do cartão D1 em rotas genéricas de imagem (OpenRouter
  * CLI e simulado). Nenhuma rota declara `portrait`, `visemes` ou `pixel_font`:
  * - retrato: imagem + referência da vista do personagem (≥ 1 referência);
  * - expressão: folha de bocas por imagem + referência do retrato e da guia (≥ 2);

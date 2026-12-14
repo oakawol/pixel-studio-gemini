@@ -7,8 +7,8 @@ import { RunAnimationInput, runAnimationChecked } from "@/server/animation/servi
  * repetir o mesmo pedido devolve o mesmo job (202, `created: false`) e não
  * cobra de novo. Correção com máscara vazia é recusada antes de enfileirar.
  */
-export const POST = api<{ projectId: string }>(async (req, { params, studio }) => {
+export const POST = api<{ projectId: string }>(async (req, { params, studio, user }) => {
   const body = await readJson(req, RunAnimationInput);
-  const result = await runAnimationChecked(studio, params.projectId, body);
+  const result = await runAnimationChecked(studio, params.projectId, body, user);
   return json(result, 202, { location: `/api/v1/projects/${params.projectId}/jobs/${result.job.id}` });
 });

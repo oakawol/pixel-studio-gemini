@@ -1,6 +1,7 @@
 import { type Locale, type LocalizedText, isLocalized, localeOf, tx } from "@/i18n/locales";
 import { z } from "zod";
 import { DomainFailure, toDomainError } from "./errors";
+import { tokenFromRequest, userForToken, type AuthUser } from "./auth";
 import { type Studio, webStudio } from "./studio";
 
 /**
@@ -89,6 +90,7 @@ export async function readJson<T>(req: Request, schema: z.ZodType<T>): Promise<T
 export interface ApiContext<P> {
   params: P;
   studio: Studio;
+  user: AuthUser | null;
 }
 
 /** Envolve um handler de rota com validação de origem e conversão de erros. */
@@ -100,7 +102,14 @@ export function api<P extends Record<string, string> = Record<string, never>>(
     try {
       checkRequestOrigin(req, opts.mutation ?? req.method !== "GET");
       const params = await ctx.params;
-      return await handler(req, { params, studio: webStudio() });
+      const studio = webStudio();
+      const path = new URL(req.url).pathname;
+      const publicPath = path === "/api/v1/health" || path.startsWith("/api/v1/auth/");
+      const user = userForToken(studio, tokenFromRequest(req));
+      if (studio.config.authRequired && !publicPath && !user) {
+        return json({ code: "unauthorized", message: "Login required" }, 401);
+      }
+      return await handler(req, { params, studio, user });
     } catch (err) {
       const locale = localeOf(req);
       if (err instanceof HttpError) return json(err.toJSON(locale), err.status);

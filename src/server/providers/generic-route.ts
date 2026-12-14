@@ -8,7 +8,7 @@ import { dialogueCanvas, dialogueWantsAlpha, genericDialogueCapabilities, isDial
 import type { ProviderSubmitRequest } from "./types";
 
 /**
- * Rota genérica "imagem + referências" (OpenRouter Images e Codex CLI local).
+ * Rota genérica "imagem + referências" (OpenRouter Images).
  * O modelo recebe um prompt e referências ordenadas e devolve uma imagem; tudo
  * o que é estrutura (folha de quadros, gabarito de tileset, planta da sala,
  * máscara) vai como guia raster e é conferido localmente. Nunca declara

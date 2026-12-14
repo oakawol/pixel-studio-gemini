@@ -2,7 +2,7 @@ import { PLAN_OPERATIONS } from "@/contracts";
 import { type TextValue, tx } from "@/i18n/locales";
 import { DomainFailure } from "@/server/errors";
 import { api, json, readJson } from "@/server/http";
-import { capabilityMatrix, checkProfile, ProfileInput, saveProfile } from "@/server/providers/profiles";
+import { capabilityMatrix, ProfileInput, saveProfile } from "@/server/providers/profiles";
 import { listProfiles } from "@/server/providers/registry";
 
 export const GET = api(async (req, { studio }) => {
@@ -17,10 +17,6 @@ export const GET = api(async (req, { studio }) => {
       capabilities = Object.fromEntries(operations.map((op) => [op, adapter.capabilities(op)] as const).filter(([, caps]) => caps.length > 0));
       maxReferences = adapter.limits?.("generate_asset").maxReferences;
       studio.providers.assertReady(p.id);
-      if (forCreation && p.transport === "codex_cli") {
-        const check = await checkProfile(studio.db, studio.providers, p.id);
-        if (!check.ok) unavailable = check.message;
-      }
     } catch (err) {
       unavailable = err instanceof DomainFailure ? (err.messages ?? err.message) : err instanceof Error ? err.message : tx("Perfil indisponível", "Profile unavailable");
     }

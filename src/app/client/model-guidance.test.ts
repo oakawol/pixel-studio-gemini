@@ -21,9 +21,9 @@ describe("automatic creation model", () => {
   });
 
   it("ignores disconnected and incompatible manual options before falling back to simulation", () => {
-    const codex = profile("codex", null, { transport: "codex_cli", unavailable: "Not signed in" });
+    const disconnected = profile("disconnected", null, { transport: "openai_images", unavailable: "Not signed in" });
     const textOnly = profile("text", "google/gemini-3.1-flash-image", { capabilities: { generate_asset: ["text_to_image"] } });
-    expect(recommendCreation([codex, local, textOnly], "item", 1).available).toEqual([local]);
-    expect(recommendCreation([codex, local, textOnly], "item", 0).recommended).toBe(textOnly);
+    expect(recommendCreation([disconnected, local, textOnly], "item", 1).available).toEqual([local]);
+    expect(recommendCreation([disconnected, local, textOnly], "item", 0).recommended).toBe(textOnly);
   });
 });

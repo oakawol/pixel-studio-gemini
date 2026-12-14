@@ -4,7 +4,7 @@ import type { ProviderSubmitRequest } from "../providers/types";
 
 /**
  * Capacidades do cartão U3 em rotas genéricas de imagem (OpenRouter, OpenAI
- * Images custom, Codex CLI): nenhuma declara template nem estados de UI
+ * Images custom): nenhuma declara template nem estados de UI
  * nativos. O template exige uma referência (a guia raster do layout) e os
  * estados exigem uma referência (a folha com o componente aprovado). Sem
  * referências, a operação fica indisponível nesse perfil — nunca simulada por

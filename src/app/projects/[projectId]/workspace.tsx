@@ -210,7 +210,7 @@ function GeneratePanel({
     else { firstPerModel.add(key); modelOptions.push(profile); }
   }
   const selectedLabel = selected?.simulated ? m.simulated : selected ? creationModelLabel(selected) : "";
-  const billing = selected?.simulated ? m.offline : selected?.transport === "codex_cli" ? m.quota : m.credits;
+  const billing = selected?.simulated ? m.offline : m.credits;
   const limit = selected ? creationReferenceLimit(selected) : 0;
   const request = {
     operation: "generate_asset",
@@ -336,7 +336,7 @@ function GeneratePanel({
               {profileId && !selected && <option value={profileId} disabled>{manualProfile ? creationModelLabel(manualProfile) : profileId}{m.unavailableSuffix}</option>}
               {modelOptions.map((profile) => <option key={profile.id} value={profile.id}>
                 {profile.simulated ? m.simulated : creationModelLabel(profile)}
-                {profile.transport === "codex_cli" ? ` · ${m.quota}` : profile.simulated ? ` · ${m.offline}` : ` · ${m.credits}`}
+                {profile.simulated ? ` · ${m.offline}` : ` · ${m.credits}`}
               </option>)}
               {otherProfiles.length > 0 && <optgroup label={m.otherProfiles}>
                 {otherProfiles.map((profile) => <option key={profile.id} value={profile.id}>{creationModelLabel(profile)} · {profile.name}</option>)}

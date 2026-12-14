@@ -9,7 +9,7 @@ import { resolveNvidiaImageModel, type NvidiaImageModel } from "@/lib/nvidia-mod
 
 /**
  * Adaptadores reais (03 §integrações): API customizada com contrato OpenAI
- * Images e OpenRouter Images (o Codex CLI local fica em `codex-cli.ts`). Capacidades declaradas por
+ * Images e OpenRouter Images. Capacidades declaradas por
  * operação; segredo resolvido no worker pelo nome da variável de ambiente.
  */
 
@@ -18,6 +18,7 @@ export interface AdapterProfile {
   baseUrl: string;
   secretRef: string | null;
   model: string | null;
+  secretValue?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -126,7 +127,7 @@ export class OpenAIImagesAdapter implements ProviderAdapter {
   }
 
   async submit(req: ProviderSubmitRequest, signal: AbortSignal): Promise<SubmitOutcome> {
-    const auth = { authorization: `Bearer ${resolveSecret(this.profile.secretRef)}` };
+    const auth = { authorization: `Bearer ${resolveSecret(this.profile.secretRef, this.profile.secretValue)}` };
     const common = { allowedHost: host(this.profile.baseUrl), signal, timeoutMs: this.config.timeoutMs };
     const params = req.params as { transparent?: boolean };
     const options = {
@@ -266,7 +267,7 @@ export class OpenRouterAdapter implements ProviderAdapter {
       signal,
       timeoutMs: this.config.timeoutMs,
       method: "POST",
-      headers: { authorization: `Bearer ${resolveSecret(this.profile.secretRef)}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${resolveSecret(this.profile.secretRef, this.profile.secretValue)}`, "content-type": "application/json" },
       body: JSON.stringify({
         model: this.profile.model,
         prompt: req.prompt,
@@ -384,7 +385,7 @@ export class GoogleAiStudioAdapter implements ProviderAdapter {
       signal,
       timeoutMs: this.config.timeoutMs,
       method: "POST",
-      headers: { "x-goog-api-key": resolveSecret(this.profile.secretRef), "content-type": "application/json" },
+      headers: { "x-goog-api-key": resolveSecret(this.profile.secretRef, this.profile.secretValue), "content-type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
         generationConfig: {
@@ -422,7 +423,7 @@ export class GoogleAiStudioAdapter implements ProviderAdapter {
       allowedHost: host(this.profile.baseUrl),
       signal,
       timeoutMs: 30_000,
-      headers: { "x-goog-api-key": resolveSecret(this.profile.secretRef) },
+      headers: { "x-goog-api-key": resolveSecret(this.profile.secretRef, this.profile.secretValue) },
     });
     failOnStatus(res);
     const body = res.json<{ name?: string; displayName?: string; supportedGenerationMethods?: string[] }>();
@@ -512,7 +513,7 @@ export class NvidiaImageAdapter implements ProviderAdapter {
 
   async submit(req: ProviderSubmitRequest, signal: AbortSignal): Promise<SubmitOutcome> {
     if (req.references.length > 0) {
-      throw new DomainFailure("capability_missing", tx("Os modelos NVIDIA hospedados não aceitam imagens de referência do projeto nesta rota preview; use Gemini, OpenRouter, OpenAI Images ou Codex para edição com referência", "Hosted NVIDIA models do not accept project reference images on this preview route; use Gemini, OpenRouter, OpenAI Images or Codex for reference editing"));
+      throw new DomainFailure("capability_missing", tx("Os modelos NVIDIA hospedados não aceitam imagens de referência do projeto nesta rota preview; use Gemini, OpenRouter, OpenAI Images para edição com referência", "Hosted NVIDIA models do not accept project reference images on this preview route; use Gemini, OpenRouter, OpenAI Images for reference editing"));
     }
     if (!genericSupports(req.operation) || this.capabilities(req.operation).length === 0) {
       throw new DomainFailure("capability_missing", tx(`Operação ${req.operation} não suportada por ${this.catalogModel.label} hospedado (só texto para imagem)`, `Operation ${req.operation} is not supported by hosted ${this.catalogModel.label} (text-to-image only)`));
@@ -522,7 +523,7 @@ export class NvidiaImageAdapter implements ProviderAdapter {
       signal,
       timeoutMs: this.config.timeoutMs,
       method: "POST",
-      headers: { authorization: `Bearer ${resolveSecret(this.profile.secretRef)}`, "content-type": "application/json", accept: "application/json" },
+      headers: { authorization: `Bearer ${resolveSecret(this.profile.secretRef, this.profile.secretValue)}`, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(this.requestBody(req)),
     });
     failOnStatus(res);
@@ -541,7 +542,7 @@ export class NvidiaImageAdapter implements ProviderAdapter {
   /** No free model-read endpoint is documented for these hosted routes, so only verify the key is configured. */
   async check(signal: AbortSignal): Promise<{ ok: boolean; message: TextValue; details?: unknown }> {
     void signal;
-    resolveSecret(this.profile.secretRef);
+    resolveSecret(this.profile.secretRef, this.profile.secretValue);
     return {
       ok: true,
       message: tx(`Chave configurada para ${this.model}; nenhuma geração foi feita`, `Key configured for ${this.model}; no generation was run`),

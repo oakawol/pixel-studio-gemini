@@ -4,6 +4,7 @@ import { HealthBanner } from "../client/health-banner";
 import { modelGuidance } from "../client/model-guidance";
 import { settingsMessages } from "./messages";
 import { ProviderSettings } from "./provider-settings";
+import { AccountSettings } from "../client/account";
 import styles from "./settings.module.css";
 
 export default async function SettingsPage() {
@@ -15,6 +16,7 @@ export default async function SettingsPage() {
         <h1>{m.title}</h1>
         <p className="muted">{m.intro}</p>
       </header>
+      <AccountSettings />
       <ProviderSettings />
       <section className={styles.guide} aria-labelledby="model-guide">
         <h2 id="model-guide">{m.guide}</h2>

@@ -13,7 +13,6 @@ type Comparison = {
 const flare = tx("openai/gpt-image-2.6-flare", "openai/gpt-image-2.6-flare");
 const gemini = tx("google/gemini-3.1-flash-image", "google/gemini-3.1-flash-image");
 const referenceTrial = tx("Teste com referências · 19 nov 2026", "Reference trial · 19 Nov 2026");
-const codex = tx("Modelo de imagem não informado", "Image model not reported");
 
 export const comparisons: readonly Comparison[] = [
   {
@@ -24,10 +23,9 @@ export const comparisons: readonly Comparison[] = [
       "Full body game character sprite of a knight in silver armor with a red cape and a sword, standing, front view facing the viewer",
     ),
     size: 64,
-    source: tx("Vitrine e teste do Codex · 19 nov 2026", "Showcase and Codex trial · 19 Nov 2026"),
+    source: tx("Vitrine · 19 nov 2026", "Showcase · 19 Nov 2026"),
     samples: [
       { image: "/examples/knight.png", route: "OpenRouter", model: flare },
-      { image: "/examples/knight-codex.png", route: "Codex CLI 0.169.0 · imagegen", model: codex },
     ],
   },
   {
@@ -38,10 +36,9 @@ export const comparisons: readonly Comparison[] = [
       "Red health potion in a round glass flask with a cork stopper and a small highlight",
     ),
     size: 32,
-    source: tx("Vitrine e teste do Codex · 19 nov 2026", "Showcase and Codex trial · 19 Nov 2026"),
+    source: tx("Vitrine · 19 nov 2026", "Showcase · 19 Nov 2026"),
     samples: [
       { image: "/examples/potion.png", route: "OpenRouter", model: flare },
-      { image: "/examples/potion-codex.png", route: "Codex CLI 0.169.0 · imagegen", model: codex },
     ],
   },
   {

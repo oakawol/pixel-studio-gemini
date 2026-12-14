@@ -43,7 +43,7 @@ export type Capability = z.infer<typeof Capability>;
 export const CapabilityStatus = z.enum(["declared", "tested", "unknown", "absent"]);
 export type CapabilityStatus = z.infer<typeof CapabilityStatus>;
 
-export const ProviderTransport = z.enum(["openai_images", "openrouter_images", "openai_chat_multimodal", "codex_cli", "google_ai_studio", "nvidia_qwen_image"]);
+export const ProviderTransport = z.enum(["openai_images", "openrouter_images", "openai_chat_multimodal", "google_ai_studio", "nvidia_qwen_image"]);
 export type ProviderTransport = z.infer<typeof ProviderTransport>;
 
 export const CapabilityRecord = z.strictObject({

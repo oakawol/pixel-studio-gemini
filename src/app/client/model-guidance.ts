@@ -28,7 +28,6 @@ const modelLabels: Record<string, string> = {
 };
 
 export function creationModelLabel(profile: CreationProfile) {
-  if (profile.transport === "codex_cli") return "Codex";
   return (profile.model && (modelLabels[profile.model] ?? profile.model)) || profile.name;
 }
 
@@ -45,7 +44,7 @@ export function recommendCreation(profiles: readonly CreationProfile[], family: 
       const index = orderedModels.indexOf(p.model ?? "");
       if (index >= 0) return index;
     }
-    return p.transport === "codex_cli" ? 10 : 20;
+    return 20;
   };
   available.sort((a, b) => score(a) - score(b) || a.id.localeCompare(b.id));
   return { recommended: available[0], available };
@@ -53,7 +52,6 @@ export function recommendCreation(profiles: readonly CreationProfile[], family: 
 
 export function creationModelReason(profile: CreationProfile, referenceCount: number) {
   if (profile.simulated) return tx("Teste offline. Não interpreta sua descrição nem as imagens.", "Offline test. It does not interpret your brief or images.");
-  if (profile.transport === "codex_cli") return tx("Usa o plano ChatGPT. Seguiu a referência de estilo no ensaio.", "Uses your ChatGPT plan. It followed the style reference in testing.");
   if (profile.model === FLARE) return referenceCount
     ? tx("Gerou transparência e teve menor custo no ensaio. Com duas referências, repetiu o objeto.", "Generated transparency and cost less in the trial. With two references, it duplicated the object.")
     : tx("Produziu silhuetas legíveis e detalhes consistentes nos testes de sprites.", "Produced readable silhouettes and consistent detail in sprite tests.");
@@ -67,8 +65,8 @@ export const modelGuidance = [
   {
     id: "character",
     task: tx("Personagens e imagens", "Characters and images"),
-    model: `Codex CLI / ${FLARE}`,
-    evidence: tx("O cavaleiro de 64×64 do Codex ficou legível em 1×. O Flare produziu personagens e objetos utilizáveis na galeria; revise o resultado após a redução à grade.", "Codex made a readable 64×64 knight at 1×. Flare produced usable characters and props in the gallery; review the result after pixel-grid reduction."),
+    model: FLARE,
+    evidence: tx("O Flare produziu personagens e objetos utilizáveis na galeria; revise o resultado após a redução à grade.", "Flare produced usable characters and props in the gallery; review the result after pixel-grid reduction."),
   },
   {
     id: "icon",
@@ -103,7 +101,7 @@ export const modelGuidance = [
   {
     id: "unbenchmarked",
     task: tx("Interface, retratos e fontes", "UI kits, portraits and fonts"),
-    model: `Codex CLI / ${FLARE}`,
-    evidence: tx("Kits de interface, retratos, folhas de bocas e páginas de glifos só foram testados com o simulado. Codex e Flare são pontos de partida a experimentar, não recomendações validadas.", "UI kits, portraits, mouth sheets and glyph pages were tested only with the simulated provider. Codex and Flare are starting points to try, not validated recommendations."),
+    model: FLARE,
+    evidence: tx("Kits de interface, retratos, folhas de bocas e páginas de glifos só foram testados com o simulado. Flare é um ponto de partida a experimentar, não recomendações validadas.", "UI kits, portraits, mouth sheets and glyph pages were tested only with the simulated provider. Flare is a starting point to try, not validated recommendations."),
   },
 ];

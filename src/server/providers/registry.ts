@@ -5,9 +5,9 @@ import type { Db } from "../db/connection";
 import { DomainFailure } from "../errors";
 import { type Clock, iso } from "../util";
 import { GoogleAiStudioAdapter, NvidiaQwenImageAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
-import { CodexCliAdapter } from "./codex-cli";
 import { FileSimulatedStore, SimulatedProvider } from "./simulated";
 import type { ProviderAdapter } from "./types";
+import { readVaultSecret, vaultSecretConfigured } from "../vault";
 
 /**
  * Perfis de provedor (02a `provider_profiles`): configuração no servidor com
@@ -48,14 +48,14 @@ export const DEFAULT_BASE_URLS: Record<string, string> = {
   nvidia_qwen_image: "https://ai.api.nvidia.com/v1/genai",
 };
 
-export function profileView(row: ProviderProfileRow): ProviderProfileView {
+export function profileView(row: ProviderProfileRow, db?: Db): ProviderProfileView {
   return {
     id: row.id,
     name: row.name,
     transport: row.transport,
     baseUrl: row.base_url,
     secretRef: row.secret_ref,
-    secretConfigured: row.secret_ref ? Boolean(process.env[row.secret_ref]) : false,
+    secretConfigured: row.secret_ref ? Boolean(process.env[row.secret_ref]) || (db ? vaultSecretConfigured(db, row.secret_ref) : false) : false,
     model: row.model,
     simulated: row.transport === "simulated",
     config: JSON.parse(row.config_json),
@@ -63,7 +63,7 @@ export function profileView(row: ProviderProfileRow): ProviderProfileView {
 }
 
 export function listProfiles(db: Db): ProviderProfileView[] {
-  return db.all<ProviderProfileRow>("SELECT * FROM provider_profiles ORDER BY name").map(profileView);
+  return db.all<ProviderProfileRow>("SELECT * FROM provider_profiles ORDER BY name").map((row) => profileView(row, db));
 }
 
 export function getProfileRow(db: Db, id: string): ProviderProfileRow {
@@ -103,15 +103,13 @@ export class ProviderRegistry {
         idempotent: cfg.idempotent ?? false,
       });
     }
-    const profile = { id: row.id, baseUrl: row.base_url ?? DEFAULT_BASE_URLS[row.transport] ?? "", secretRef: row.secret_ref, model: row.model };
+    const profile = { id: row.id, baseUrl: row.base_url ?? DEFAULT_BASE_URLS[row.transport] ?? "", secretRef: row.secret_ref, model: row.model, secretValue: row.secret_ref ? readVaultSecret(this.db, this.config.paths.dataDir, row.secret_ref) : null };
     const config = JSON.parse(row.config_json) as unknown;
     switch (row.transport) {
       case "openai_images":
         return new OpenAIImagesAdapter(profile, config);
       case "openrouter_images":
         return new OpenRouterAdapter(profile, config);
-      case "codex_cli":
-        return new CodexCliAdapter(profile, config);
       case "google_ai_studio":
         return new GoogleAiStudioAdapter(profile, config);
       case "nvidia_qwen_image":
@@ -125,9 +123,8 @@ export class ProviderRegistry {
   assertReady(profileId: string): void {
     if (this.overrides.has(profileId)) return;
     const row = getProfileRow(this.db, profileId);
-    if (row.transport !== "simulated" && row.secret_ref && !process.env[row.secret_ref]) {
+    if (row.transport !== "simulated" && row.secret_ref && !process.env[row.secret_ref] && !vaultSecretConfigured(this.db, row.secret_ref)) {
       throw new DomainFailure("capability_missing", tx(`Credencial ausente: defina a variável de ambiente ${row.secret_ref} no servidor`, `Missing credential: set the ${row.secret_ref} environment variable on the server`), { profileId });
     }
-    if (row.transport === "codex_cli") CodexCliAdapter.assertInstalled(JSON.parse(row.config_json) as unknown, profileId);
   }
 }

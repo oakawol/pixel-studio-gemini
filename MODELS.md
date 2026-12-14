@@ -1,6 +1,5 @@
 # Models, evals and benchmarks
 
-Pixel Studio is provider-agnostic: every AI route is a **provider profile** (Google AI Studio, NVIDIA NIM image models, OpenRouter, OpenAI Images, the local Codex CLI, or the offline simulated provider) with **declared** capabilities. A capability becomes **tested** only after a real run passes. This page summarizes the real-money benchmarks we ran, what they taught us about generating **pixel art with AI**, and which model we recommend for each task.
 
 > All numbers come from real API calls through the full Studio pipeline: the persistent job queue, provider adapter, pixel-grid recovery, background-key removal and fit to logical size. Costs are the provider's billed `usage.cost`, not estimates.
 >
@@ -18,7 +17,6 @@ Pixel Studio is provider-agnostic: every AI route is a **provider profile** (Goo
 | States, object animation, interpolation, frame fixes | US$ 0.31 |
 | Scenes, parallax, rooms and furniture | US$ 0.87 |
 | README showcase gallery (22 images + one inpaint) | US$ 1.16 |
-| Codex CLI trial (7 images) | 7 generations of the ChatGPT plan quota |
 
 ---
 
@@ -201,29 +199,6 @@ Other frames of a fixed clip keep the same geometry digest, and the revision lis
 - **Seamless textures:** at 32×32 the reduction erased the stone shapes (the model drew on a ~4 px grid), so they were redone at 64×64. Cobblestone and lava pass on both axes. Grass fails the Y profile test and is kept as a sample.
 - **Inpainting:** recoloring the knight's cape inside a mask changed 570 pixels inside it and **0 outside** (US$ 0.06).
 
-## 9. Local Codex CLI (ChatGPT plan, no API key)
-
-| | |
-|---|---|
-| Route | Codex CLI 0.169 logged in with ChatGPT; built-in image tool via the `imagegen` skill; one `codex exec` turn per image, read-only sandbox, reasoning effort `low` |
-| Cost | 7 generations of the plan quota (no USD charge) |
-| Time | 33–53 s per image, 2 in parallel |
-
-| Case | Result |
-|---|---|
-| Icons 32×32 (potion, sword), text only, transparent | clean outline and palette; native alpha (1254×1254 PNG) reduced with a block-majority step (flagged) |
-| Mana potion with the red potion as **style reference** | same outline, highlight and pixel size as the reference |
-| Knight and oak 64×64 | full figure and readable silhouette at 1× |
-| Cobblestone texture 64×64 | passes X, **fails the Y seam test**, so it is not promised as two-axis tiling |
-| Inpaint: knight's cape to blue (candidate + local composite) | 691 pixels changed inside the mask, **0 outside**. The candidate redrew the figure (18% agreement in the protected area), which the composite discards. |
-
-**Reading.** On these cases the quality is at the level of `gpt-image-2.6-flare` through OpenRouter, with these trade-offs:
-- slower, because a short agent turn wraps each image;
-- capped at 5 reference images;
-- no per-image price, because it runs on the plan quota.
-
-Use it when you have a ChatGPT plan and do not want to pay per call.
-
 ## 10. What the benchmarks changed in the pipeline
 
 | Finding | Fix in Pixel Studio |
@@ -255,7 +230,6 @@ These features run end to end with the simulated provider and are covered by tes
 - portraits and expression mouth sheets;
 - pixel-font glyph pages.
 
-They use the same generic route (image + references, with a raster guide) as the benchmarked tasks, so `gpt-image-2.6-flare` or the Codex CLI are the expected starting points.
 
 ## 12. Character identity from image references
 
@@ -291,8 +265,6 @@ npx tsx scripts/equipment-real.ts                                           # ou
 npx tsx scripts/states-real.ts                                              # states, object animation, interpolation, frame fix (dry run)
 npx tsx scripts/scenes-real.ts                                              # flat scene, parallax planes, rooms (dry run)
 npx tsx scripts/showcase-real.ts                                            # README gallery (dry run)
-npx tsx scripts/codex-real.ts                                               # Codex CLI: version, login and skill check (no generation)
-npx tsx scripts/codex-real.ts --yes                                         # 7 images on your ChatGPT plan quota
 npx tsx scripts/dialogue-real.ts                                            # portrait, mouth sheets and font pages (dry run)
 ```
 
@@ -316,6 +288,5 @@ Selectable models verified live on 2026-12-14: FLUX.3 Image Klein (`black-forest
 
 Each model posts to `https://ai.api.nvidia.com/v1/genai/{model}` with a Bearer key. Both working routes accept only `{ prompt }`. Seed and mode return 422 extra inputs. The image returns as base64 in `artifacts[].base64`.
 
-Hosted preview limit: NVIDIA's hosted editing routes accept only predefined example images (`data:image/png;example_id,N`), not a user's own reference image. Pixel Studio therefore declares every hosted NVIDIA model as text-to-image only and rejects project references before any provider call. Reference editing needs Google AI Studio, OpenRouter, OpenAI Images, Codex CLI, or a self-hosted NIM.
 
 The profile check only verifies that the key is configured and does not generate an image. The API response does not include a price, so cost estimates are shown as unknown. These routes are contract-tested with a local fake server. They have not been benchmarked here yet, so no quality or cost claim is made for them.

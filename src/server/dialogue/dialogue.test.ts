@@ -72,7 +72,7 @@ async function warrior(projectId: string) {
 }
 
 describe("rota genérica não declara capacidades nativas do D1", () => {
-  it("OpenRouter/Codex: retrato ≥1 referência, folha de bocas ≥2, fonte ≥1; nunca portrait/visemes/pixel_font", () => {
+  it("OpenRouter: retrato ≥1 referência, folha de bocas ≥2, fonte ≥1; nunca portrait/visemes/pixel_font", () => {
     const route = { maxReferences: 5, transparent: "single_reference" as const };
     expect(genericCapabilities("generate_portrait", route)).toEqual(["text_to_image", "image_references", "alpha_output"]);
     expect(genericCapabilities("generate_visemes", route)).toEqual(["text_to_image", "image_references"]);
