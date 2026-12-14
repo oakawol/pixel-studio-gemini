@@ -192,7 +192,12 @@ function compileCharacterPrompt(o: Parameters<typeof compileIconPrompt>[0]): str
     .replace(/front standing pose/gi, "standing")
     .replace(/walking cycle poses/gi, "walking")
     .replace(/running cycle poses/gi, "running")
-    .replace(/sitting at a desk/gi, "sitting on a chair");
+    .replace(/sitting at a desk/gi, "sitting on a chair")
+    .replace(/\boriginal\b/gi, "")
+    .replace(/for a [^.]*?\bapp\b/gi, "")
+    .replace(/show the same character consistent in every pose,?/gi, "poses in a row:")
+    .replace(/\boutfit\b/gi, "clothes")
+    .replace(/,?\s*no (letters|watermark|logo)\b/gi, "");
   if (o.language === "en") {
     return [
       `Pixel art character sprite for a ${w}×${h} game cell: ${brief}. Centered, whole figure in view, no frame, no border, no text.`,
