@@ -36,8 +36,13 @@ export function AccountSettings() {
   const [key, setKey] = useState("");
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [message, setMessage] = useState("");
+  const [cfAccount, setCfAccount] = useState("");
+  const [cfToken, setCfToken] = useState("");
+  const [cfConfigured, setCfConfigured] = useState<boolean | null>(null);
+  const [cfMessage, setCfMessage] = useState("");
   useEffect(() => {
     if (me?.user?.premium) {
+      fetch("/api/v1/settings/cloudflare-key").then((r) => r.json()).then((d) => setCfConfigured(Boolean(d.configured))).catch(() => undefined);
       fetch("/api/v1/settings/nvidia-key").then((r) => r.json()).then((d) => setConfigured(Boolean(d.configured))).catch(() => undefined);
     }
   }, [me?.user?.premium]);
@@ -60,6 +65,20 @@ export function AccountSettings() {
           <button type="submit" disabled={key.trim().length < 10}>Save NVIDIA key</button>
           {message && <p role="status">{message}</p>}
           <p>The key is encrypted on the server and is never shown again.</p>
+        </form>
+      )}
+      {me.user.premium && (
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          const res = await fetch("/api/v1/settings/cloudflare-key", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId: cfAccount, apiToken: cfToken }) });
+          setCfMessage(res.ok ? "Cloudflare saved on the server. Its image models are ready." : "Could not save Cloudflare credentials.");
+          if (res.ok) { setCfAccount(""); setCfToken(""); setCfConfigured(true); }
+        }}>
+          <label>Cloudflare account ID {cfConfigured ? "(saved)" : "(not saved yet)"}<input autoComplete="off" value={cfAccount} onChange={(e) => setCfAccount(e.target.value)} placeholder="Paste account ID once" style={{ display: "block", width: "100%", margin: "8px 0", padding: 10 }} /></label>
+          <label>Cloudflare API token<input type="password" autoComplete="off" value={cfToken} onChange={(e) => setCfToken(e.target.value)} placeholder="Paste Workers AI token once" style={{ display: "block", width: "100%", margin: "8px 0", padding: 10 }} /></label>
+          <button type="submit" disabled={cfAccount.trim().length < 10 || cfToken.trim().length < 10}>Save Cloudflare</button>
+          {cfMessage && <p role="status">{cfMessage}</p>}
+          <p>Encrypted on the server and never shown again.</p>
         </form>
       )}
     </section>

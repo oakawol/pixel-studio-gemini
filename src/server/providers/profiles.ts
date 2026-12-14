@@ -4,7 +4,7 @@ import { type Capability, Id, PLAN_OPERATIONS, type PlanOperation } from "@/cont
 import type { Db } from "../db/connection";
 import { DomainFailure } from "../errors";
 import { type Clock, iso } from "../util";
-import { GoogleAiStudioAdapter, NvidiaQwenImageAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
+import { CloudflareWorkersAiAdapter, GoogleAiStudioAdapter, NvidiaQwenImageAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
 import { checkBaseUrl, failOnStatus, providerFetch, resolveSecret } from "./http";
 import { DEFAULT_BASE_URLS, getProfileRow, profileView, type ProviderProfileView, type ProviderRegistry, SIMULATED_PROFILE_ID } from "./registry";
 import { type ProviderAdapter, ProviderError } from "./types";
@@ -27,6 +27,7 @@ export const ProfileInput = z.discriminatedUnion("transport", [
   z.strictObject({ ...common, secretRef: EnvName, transport: z.literal("google_ai_studio"), baseUrl: z.string().min(1).optional(), model: Model.optional() }),
   // NVIDIA NIM hosted image models: one key by env var name; model selectable, FLUX.3 Image Klein default.
   z.strictObject({ ...common, secretRef: EnvName, transport: z.literal("nvidia_qwen_image"), baseUrl: z.string().min(1).optional(), model: Model.optional() }),
+  z.strictObject({ ...common, secretRef: EnvName, transport: z.literal("cloudflare_workers_ai"), baseUrl: z.string().min(1).optional(), model: Model }),
 ]);
 export type ProfileInput = z.infer<typeof ProfileInput>;
 
@@ -35,6 +36,7 @@ export const CONTRACT_SNAPSHOTS: Record<string, LocalizedText> = {
   openai_images: tx("OpenAI Images API (referência oficial consultada em 2026-11-18)", "OpenAI Images API (official reference checked on 2026-11-18)"),
   openrouter_images: tx("OpenRouter Image API (guia e catálogo consultados em 2026-11-18)", "OpenRouter Image API (guide and catalog checked on 2026-11-18)"),
   google_ai_studio: tx("Google AI Studio · Gemini API generateContent (contrato consultado em 2026-12-14)", "Google AI Studio · Gemini API generateContent (contract checked on 2026-12-14)"),
+  cloudflare_workers_ai: tx("Cloudflare Workers AI · modelos de imagem", "Cloudflare Workers AI · image models"),
   nvidia_qwen_image: tx("NVIDIA NIM · modelos de imagem hospedados (contrato consultado em 2026-12-14)", "NVIDIA NIM · hosted image models (contract checked on 2026-12-14)"),
 };
 
@@ -61,6 +63,8 @@ function buildAdapter(input: ProfileInput): ProviderAdapter {
         return new GoogleAiStudioAdapter(profile, input.config);
       case "nvidia_qwen_image":
         return new NvidiaQwenImageAdapter(profile, input.config);
+      case "cloudflare_workers_ai":
+        return new CloudflareWorkersAiAdapter(profile, input.config);
     }
   } catch (err) {
     if (err instanceof z.ZodError) {
@@ -142,6 +146,7 @@ export async function checkProfile(db: Db, registry: ProviderRegistry, profileId
     }
     if (adapter.transport === "google_ai_studio") return await (adapter as GoogleAiStudioAdapter).check(signal);
     if (adapter.transport === "nvidia_qwen_image") return await (adapter as NvidiaQwenImageAdapter).check(signal);
+    if (adapter.transport === "cloudflare_workers_ai") return await (adapter as CloudflareWorkersAiAdapter).check();
     if (adapter.transport === "openai_images") {
       const url = `${row.base_url!.replace(/\/+$/, "")}/models`;
       const res = await providerFetch(url, { allowedHost: new URL(url).host, signal, headers: { authorization: `Bearer ${resolveSecret(row.secret_ref)}` } });

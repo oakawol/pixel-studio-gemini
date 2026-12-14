@@ -4,7 +4,7 @@ import type { StudioConfig } from "../config";
 import type { Db } from "../db/connection";
 import { DomainFailure } from "../errors";
 import { type Clock, iso } from "../util";
-import { GoogleAiStudioAdapter, NvidiaQwenImageAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
+import { CloudflareWorkersAiAdapter, GoogleAiStudioAdapter, NvidiaQwenImageAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
 import { FileSimulatedStore, SimulatedProvider } from "./simulated";
 import type { ProviderAdapter } from "./types";
 import { readVaultSecret, vaultSecretConfigured } from "../vault";
@@ -46,6 +46,7 @@ export const DEFAULT_BASE_URLS: Record<string, string> = {
   openrouter_images: "https://openrouter.ai/api/v1",
   google_ai_studio: "https://generativelanguage.googleapis.com/v1beta",
   nvidia_qwen_image: "https://ai.api.nvidia.com/v1/genai",
+  cloudflare_workers_ai: "https://api.cloudflare.com/client/v4",
 };
 
 export function profileView(row: ProviderProfileRow, db?: Db): ProviderProfileView {
@@ -103,7 +104,7 @@ export class ProviderRegistry {
         idempotent: cfg.idempotent ?? false,
       });
     }
-    const profile = { id: row.id, baseUrl: row.base_url ?? DEFAULT_BASE_URLS[row.transport] ?? "", secretRef: row.secret_ref, model: row.model, secretValue: row.secret_ref ? readVaultSecret(this.db, this.config.paths.dataDir, row.secret_ref) : null };
+    const profile = { id: row.id, baseUrl: row.base_url ?? DEFAULT_BASE_URLS[row.transport] ?? "", secretRef: row.secret_ref, model: row.model, secretValue: row.secret_ref ? readVaultSecret(this.db, this.config.paths.dataDir, row.secret_ref) : null, accountIdValue: readVaultSecret(this.db, this.config.paths.dataDir, "CLOUDFLARE_ACCOUNT_ID") };
     const config = JSON.parse(row.config_json) as unknown;
     switch (row.transport) {
       case "openai_images":
@@ -114,6 +115,8 @@ export class ProviderRegistry {
         return new GoogleAiStudioAdapter(profile, config);
       case "nvidia_qwen_image":
         return new NvidiaQwenImageAdapter(profile, config);
+      case "cloudflare_workers_ai":
+        return new CloudflareWorkersAiAdapter(profile, config);
       default:
         throw new DomainFailure("capability_missing", tx(`Transporte desconhecido: ${row.transport}`, `Unknown transport: ${row.transport}`), { profileId });
     }

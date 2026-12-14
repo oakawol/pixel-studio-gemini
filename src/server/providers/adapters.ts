@@ -19,6 +19,7 @@ export interface AdapterProfile {
   secretRef: string | null;
   model: string | null;
   secretValue?: string | null;
+  accountIdValue?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -562,3 +563,51 @@ export class NvidiaImageAdapter implements ProviderAdapter {
 /** Backwards-compatible name from the first Qwen-only version. */
 export const NvidiaQwenImageAdapter = NvidiaImageAdapter;
 export type NvidiaQwenImageAdapter = NvidiaImageAdapter;
+
+export const CLOUDFLARE_IMAGE_MODELS = [
+  "@cf/black-forest-labs/flux-1-schnell",
+  "@cf/black-forest-labs/flux-2-klein-4b",
+  "@cf/black-forest-labs/flux-2-klein-9b",
+  "@cf/leonardo/phoenix-1.0",
+  "@cf/leonardo/lucid-origin",
+] as const;
+export const CloudflareWorkersAiConfig = z.strictObject({ timeoutMs: z.number().int().positive().default(300_000) });
+export class CloudflareWorkersAiAdapter implements ProviderAdapter {
+  readonly transport = "cloudflare_workers_ai" as const;
+  readonly idempotentSubmit = false;
+  readonly pollIntervalMs = 0;
+  private readonly config: z.infer<typeof CloudflareWorkersAiConfig>;
+  private readonly route: GenericRoute = { maxReferences: 0, transparent: false };
+  readonly model: string;
+  constructor(private readonly profile: AdapterProfile, config: unknown) {
+    checkBaseUrl(profile.baseUrl);
+    this.config = CloudflareWorkersAiConfig.parse(config ?? {});
+    if (!CLOUDFLARE_IMAGE_MODELS.includes(profile.model as never)) throw new DomainFailure("validation_failed", tx(`Modelo Cloudflare não suportado: ${profile.model}`, `Unsupported Cloudflare model: ${profile.model}`));
+    this.model = profile.model!;
+  }
+  capabilities(operation: PlanOperation): Capability[] { return genericCapabilities(operation, this.route); }
+  limits(operation: PlanOperation) { return genericLimits(operation, this.route); }
+  estimate(): CostEstimate { return unknownCost(tx("Cloudflare Workers AI cobra em Neurons; confira o uso no painel", "Cloudflare Workers AI bills in Neurons; check usage in the dashboard")); }
+  async submit(req: ProviderSubmitRequest, signal: AbortSignal): Promise<SubmitOutcome> {
+    if (req.references.length || !genericSupports(req.operation)) throw new DomainFailure("capability_missing", tx("Cloudflare Workers AI aqui é só texto para imagem", "Cloudflare Workers AI here is text-to-image only"));
+    const accountId = this.profile.accountIdValue || process.env.CLOUDFLARE_ACCOUNT_ID;
+    if (!accountId) throw new DomainFailure("capability_missing", tx("Account ID Cloudflare ausente nas Settings premium", "Missing Cloudflare account ID in premium Settings"));
+    const res = await providerFetch(join(this.profile.baseUrl, `accounts/${encodeURIComponent(accountId)}/ai/run/${this.model}`), {
+      allowedHost: host(this.profile.baseUrl), signal, timeoutMs: this.config.timeoutMs, method: "POST",
+      headers: { authorization: `Bearer ${resolveSecret(this.profile.secretRef, this.profile.secretValue)}`, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ prompt: req.prompt }),
+    });
+    failOnStatus(res);
+    const body = res.json<{ result?: { image?: string }; image?: string }>();
+    const image = body.result?.image ?? body.image;
+    if (!image) throw new ProviderError("rejected", tx("A resposta do Cloudflare não trouxe imagem", "The Cloudflare response contained no image"));
+    return { kind: "sync", images: [decodeImage(image)], cost: null };
+  }
+  async check(): Promise<{ ok: boolean; message: TextValue }> {
+    resolveSecret(this.profile.secretRef, this.profile.secretValue);
+    if (!this.profile.accountIdValue && !process.env.CLOUDFLARE_ACCOUNT_ID) throw new DomainFailure("capability_missing", tx("Account ID Cloudflare ausente", "Missing Cloudflare account ID"));
+    return { ok: true, message: tx(`Cloudflare configurado para ${this.model}`, `Cloudflare configured for ${this.model}`) };
+  }
+  poll(): Promise<RemoteStatus> { return Promise.resolve(noPolling()); }
+  fetchResult(): Promise<ProviderResult> { return Promise.resolve(noPolling()); }
+}
