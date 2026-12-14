@@ -26,13 +26,13 @@
   ],
   "license": "MIT",
   "author": "Alan Frigo",
-  "homepage": "https://github.com/alanfrigo/pixel-studio#readme",
+  "homepage": "https://github.com/oakawol/pixel-studio-gemini#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/alanfrigo/pixel-studio.git"
+    "url": "git+https://github.com/oakawol/pixel-studio-gemini.git"
   },
   "bugs": {
-    "url": "https://github.com/alanfrigo/pixel-studio/issues"
+    "url": "https://github.com/oakawol/pixel-studio-gemini/issues"
   },
   "private": true,
   "type": "module",

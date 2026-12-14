@@ -297,8 +297,8 @@ python/.venv/bin/python -I scripts/showcase-codex.py <date>
 Install [Node.js 24 or newer](https://nodejs.org/) and [uv](https://docs.astral.sh/uv/getting-started/installation/). The Python pipeline uses Python 3.14 and Pillow; `uv` can install Python 3.14 if it is missing. Run these commands in a shell on Linux, macOS, or WSL:
 
 ```sh
-git clone https://github.com/alanfrigo/pixel-studio.git
-cd pixel-studio
+git clone https://github.com/oakawol/pixel-studio-gemini.git
+cd pixel-studio-gemini
 npm ci
 npm run python:setup -- --locked --python 3.14
 npm run dev
@@ -310,8 +310,6 @@ npm run dev
 - **Check the install:** `/api/v1/health` should report `python.ok: true`, `worker.online: true`, and the latest SQLite schema.
 - **Local data:** projects, uploaded and generated files, and exports live under `data/`. Set `PIXEL_STUDIO_DATA_DIR` to an absolute path to store them elsewhere.
 
-- **Local data:** projects, uploaded and generated files, and exports live under `data/`. Set `PIXEL_STUDIO_DATA_DIR` to an absolute path to store them elsewhere.
-
 ### Linux and Windows
 
 Pixel Studio runs on Linux and Windows. You need Node.js 24 or newer, Python 3.14 through `uv`, and Git.
@@ -320,7 +318,7 @@ Linux:
 
 ```sh
 git clone https://github.com/oakawol/pixel-studio-gemini.git
-cd pixel-studio
+cd pixel-studio-gemini
 npm ci
 npm run python:setup -- --locked --python 3.14
 cp .env.example .env
@@ -332,7 +330,7 @@ Windows PowerShell:
 
 ```powershell
 git clone https://github.com/oakawol/pixel-studio-gemini.git
-Set-Location pixel-studio
+Set-Location pixel-studio-gemini
 npm ci
 npm run python:setup -- --locked --python 3.14
 Copy-Item .env.example .env
@@ -387,7 +385,7 @@ The cost is counted in **generations** of your plan quota, not dollars.
 Install the [Pixel Studio skill](skills/pixel-studio/SKILL.md) in your game project to use the local Studio API from a compatible coding agent (such as Codex, Claude Code, or OpenCode):
 
 ```sh
-npx skills add alanfrigo/pixel-studio --skill pixel-studio
+npx skills add oakawol/pixel-studio-gemini --skill pixel-studio
 ```
 
 Run the command from your game project's directory. The CLI installs the skill there; add `-g` for a user-wide install. To try an unpublished checkout, use `npx skills add /path/to/pixel-studio --skill pixel-studio` instead.
