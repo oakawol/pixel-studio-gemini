@@ -118,7 +118,7 @@ describe("instrução e argumentos do Codex", () => {
   it("turno headless somente leitura, sem aprovação, efêmero, com esforço baixo e anexos na ordem", () => {
     const config = CodexCliConfig.parse({});
     const args = codexArgs({ config, model: "gpt-x", workdir: "/tmp/w", references: ["/tmp/w/a.png", "/tmp/w/b.png"], instruction: "faça" });
-    expect(args.slice(0, 3)).toEqual(["exec", "--sandbox", "read-only"]);
+    expect(args.slice(0, 5)).toEqual(["exec", "--enable", "image_generation", "--sandbox", "read-only"]);
     expect(args).toContain('approval_policy="never"');
     expect(args).toContain('model_reasoning_effort="low"');
     for (const flag of ["--ephemeral", "--ignore-user-config", "--skip-git-repo-check", "--json"]) expect(args).toContain(flag);

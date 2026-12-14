@@ -1,6 +1,6 @@
 # Models, evals and benchmarks
 
-Pixel Studio is provider-agnostic: every AI route is a **provider profile** (OpenRouter, OpenAI Images, the local Codex CLI, or the offline simulated provider) with **declared** capabilities. A capability becomes **tested** only after a real run passes. This page summarizes the real-money benchmarks we ran, what they taught us about generating **pixel art with AI**, and which model we recommend for each task.
+Pixel Studio is provider-agnostic: every AI route is a **provider profile** (Google AI Studio, OpenRouter, OpenAI Images, the local Codex CLI, or the offline simulated provider) with **declared** capabilities. A capability becomes **tested** only after a real run passes. This page summarizes the real-money benchmarks we ran, what they taught us about generating **pixel art with AI**, and which model we recommend for each task.
 
 > All numbers come from real API calls through the full Studio pipeline: the persistent job queue, provider adapter, pixel-grid recovery, background-key removal and fit to logical size. Costs are the provider's billed `usage.cost`, not estimates.
 >
@@ -297,3 +297,12 @@ npx tsx scripts/dialogue-real.ts                                            # po
 ```
 
 Raw outputs, contact sheets and per-case technical reports are written to `reports/` (git-ignored).
+
+
+## Google AI Studio (Gemini API)
+
+The `google_ai_studio` transport talks directly to the Gemini API at `https://generativelanguage.googleapis.com/v1beta`. Set `GEMINI_API_KEY` in `.env`. The profile stores only the variable name. The default model is `gemini-3.1-flash-image`. Another Gemini image model can be set in the profile.
+
+Generation uses `models/{model}:generateContent` with the prompt and ordered reference images as `inlineData`, and `responseModalities: ["IMAGE", "TEXT"]`. The free profile check reads `models/{model}` and does not generate an image. The API response does not include a price, so cost estimates are shown as unknown. Check usage and billing in Google AI Studio.
+
+Gemini image output has no native alpha channel in this route. Transparent assets use the local chroma-key and background removal pipeline. This route is contract-tested with a local fake server. It has not been benchmarked here yet, so no quality or cost claim is made for it.

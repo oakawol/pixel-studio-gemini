@@ -35,7 +35,7 @@ export const CodexCliConfig = z.strictObject({
   /** Executável (nome no PATH ou caminho absoluto); nunca passa por shell. */
   command: z
     .string()
-    .regex(/^[\w./@+-]+$/, "Use o nome ou o caminho do executável, sem espaços nem argumentos")
+    .regex(/^[\w.:/\\@+-]+$/, "Use o nome ou o caminho do executável, sem espaços nem argumentos")
     .default("codex"),
   /** Esforço do turno que conduz a ferramenta de imagem; o padrão do usuário pode ser alto e lento. */
   reasoningEffort: z.enum(["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]).default("low"),
@@ -179,7 +179,7 @@ export function codexInstruction(input: CodexInstructionInput): string {
 
 export function codexArgs(input: { config: CodexCliConfig; model: string | null; workdir: string; references: string[]; instruction: string }): string[] {
   return [
-    "exec",
+    "exec", "--enable", "image_generation",
     "--sandbox",
     "read-only",
     // Headless: sem pedido de aprovação mesmo se a configuração do usuário ligar o revisor automático.

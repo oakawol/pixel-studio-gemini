@@ -30,11 +30,11 @@ if (config.simulatedProvider) {
 const python = await pythonInfo(config.python);
 console.log(python.ok ? `[dev] Python ${python.python} · Pillow ${python.pillow}` : `[dev] AVISO: ${python.error}`);
 
-const bin = (name: string) => path.join(REPO_ROOT, "node_modules", ".bin", name);
+const bin = (name: string) => path.join(REPO_ROOT, "node_modules", ".bin", process.platform === "win32" ? `${name}.cmd` : name);
 const children: ChildProcess[] = [];
 
 function start(label: string, command: string, args: string[]) {
-  const child = spawn(command, args, { cwd: REPO_ROOT, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(command, args, { cwd: REPO_ROOT, env: process.env, stdio: ["ignore", "pipe", "pipe"], shell: process.platform === "win32" });
   const prefix = (chunk: Buffer) =>
     chunk
       .toString()

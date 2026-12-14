@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Open-source AI pixel art studio for game developers.</strong><br>
-  Generate, edit, animate and export game-ready <b>sprites</b>, <b>item icons</b>, <b>sprite sheets</b>, <b>seamless textures</b>, <b>autotile tilesets</b>, <b>tile maps</b> and <b>game UI</b> with exact pixel-grid control. Works with any image model (GPT Image, Gemini, Seedream, FLUX and Qwen via OpenRouter), OpenAI Images, or your local <b>Codex CLI</b> on a ChatGPT plan, with no API key.
+  Generate, edit, animate and export game-ready <b>sprites</b>, <b>item icons</b>, <b>sprite sheets</b>, <b>seamless textures</b>, <b>autotile tilesets</b>, <b>tile maps</b> and <b>game UI</b> with exact pixel-grid control. Works with <b>Google AI Studio (Gemini)</b>, any image model (GPT Image, Gemini, Seedream, FLUX and Qwen via OpenRouter), OpenAI Images, or your local <b>Codex CLI</b> on a ChatGPT plan, with no API key.
 </p>
 
 <p align="center">
@@ -182,7 +182,7 @@ python/.venv/bin/python -I scripts/showcase-codex.py <date>
 - **Ordered image references**, each with a role (identity, palette, style, pose...) and its own instruction.
 - **Plan preview before any charge:** compiled prompt, provider, required capabilities and cost estimate. Budget caps block over-limit requests.
 - **Idempotent, resumable jobs:** a double click never charges twice, and a crashed worker resumes by polling the provider instead of resubmitting.
-- **Provider profiles with honest capabilities:** OpenRouter (any image model), OpenAI Images and the local Codex CLI. A capability counts as "tested" only after a real run.
+- **Provider profiles with honest capabilities:** Google AI Studio (Gemini), OpenRouter (any image model), OpenAI Images and the local Codex CLI. A capability counts as "tested" only after a real run.
 
 ### Pixel-perfect post-processing (Python + Pillow)
 - **Pixel grid detection ("unzoom"):** recovers art drawn on fractional cells at its native resolution.
@@ -310,6 +310,47 @@ npm run dev
 - **Check the install:** `/api/v1/health` should report `python.ok: true`, `worker.online: true`, and the latest SQLite schema.
 - **Local data:** projects, uploaded and generated files, and exports live under `data/`. Set `PIXEL_STUDIO_DATA_DIR` to an absolute path to store them elsewhere.
 
+- **Local data:** projects, uploaded and generated files, and exports live under `data/`. Set `PIXEL_STUDIO_DATA_DIR` to an absolute path to store them elsewhere.
+
+### Linux and Windows
+
+Pixel Studio runs on Linux and Windows. You need Node.js 24 or newer, Python 3.14 through `uv`, and Git.
+
+Linux:
+
+```sh
+git clone https://github.com/oakawol/pixel-studio-gemini.git
+cd pixel-studio
+npm ci
+npm run python:setup -- --locked --python 3.14
+cp .env.example .env
+# edit .env and set GEMINI_API_KEY from Google AI Studio
+npm run dev
+```
+
+Windows PowerShell:
+
+```powershell
+git clone https://github.com/oakawol/pixel-studio-gemini.git
+Set-Location pixel-studio
+npm ci
+npm run python:setup -- --locked --python 3.14
+Copy-Item .env.example .env
+# edit .env and set GEMINI_API_KEY from Google AI Studio
+npm run dev
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The key stays in `.env` on the server. It is never typed into the browser.
+
+### Use Google AI Studio (Gemini)
+
+1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. Put it in `.env` as `GEMINI_API_KEY=...` and restart `npm run dev`.
+3. Open **Settings**, choose **Google AI Studio (Gemini)**, and save the profile. The secret variable is already `GEMINI_API_KEY`. Leave the model empty to use `gemini-3.1-flash-image`, or enter another Gemini image model.
+4. Click **Test at no cost**. This checks the model only. It does not generate an image.
+
+The default endpoint is `https://generativelanguage.googleapis.com/v1beta`. Reference images are sent with the prompt. Gemini does not return a native alpha channel, so transparent sprites use the local background removal pipeline.
+
 ### Create your first sprite
 
 Create a project. In **Creation**, choose a character or item icon, describe it, and select **Simulated** to try the workflow offline. With a compatible real model, use **Add images** to attach references or reuse project sprites, then set each image's role (such as identity, style, or palette). Review the result in the **Library**, then **Animate** an approved character or **Export** files for your game.
@@ -436,7 +477,7 @@ flowchart LR
   API --> DB[(SQLite<br/>catalog · jobs · revisions)]
   API --> Blobs[(Content-addressed<br/>blob store)]
   Worker[Worker<br/>lease · heartbeat · fencing] --> DB
-  Worker --> Providers{{Provider adapters<br/>OpenRouter · OpenAI · Codex CLI · Simulated}}
+  Worker --> Providers{{Provider adapters<br/>Google AI Studio · OpenRouter · OpenAI · Codex CLI · Simulated}}
   Worker --> Py[Python pipeline<br/>Pillow · JSON over stdio]
   Py --> Blobs
   API --> Export[Portable ZIP<br/>manifest v1 + JSON Schemas]
@@ -451,6 +492,7 @@ flowchart LR
 
 | Provider | Text-to-image | References | Native mask inpainting | Skeleton animation | Notes |
 |---|---|---|---|---|---|
+| **Google AI Studio** (Gemini, `GEMINI_API_KEY`) | ✅ | ✅ up to 14 | via candidate + composite | via sprite sheet + pose guide | default model `gemini-3.1-flash-image`; no native alpha, local background removal |
 | **OpenRouter** (any image model) | ✅ | ✅ | via candidate + composite | via sprite sheet + pose guide | Benchmarked: GPT Image, Gemini, Seedream, FLUX, Qwen, MAI |
 | **OpenAI Images** | ✅ | ✅ | ✅ (alpha mask) | — | contract-tested |
 | **Codex CLI** (local, `codex login`) | ✅ | ✅ up to 5 | via candidate + composite | via sprite sheet + pose guide | uses your ChatGPT plan, no API key in the Studio; one headless `codex exec` turn per image in a read-only sandbox |

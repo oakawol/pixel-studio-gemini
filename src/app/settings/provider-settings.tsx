@@ -18,9 +18,17 @@ interface ProfileRow extends ProviderProfileView {
 type ModelField = "required" | "optional";
 
 const TRANSPORTS: Record<
-  "openrouter_images" | "codex_cli" | "openai_images",
+  "google_ai_studio" | "openrouter_images" | "codex_cli" | "openai_images",
   { base: "required" | "optional" | "none"; secret: boolean; model: ModelField; modelPlaceholder: string | null; idPlaceholder: string; hint?: boolean; example: Record<string, unknown> }
 > = {
+  google_ai_studio: {
+    base: "optional",
+    secret: true,
+    model: "optional",
+    modelPlaceholder: "gemini-3.1-flash-image",
+    idPlaceholder: "gemini-studio",
+    example: { maxReferences: 14, timeoutMs: 180000 },
+  },
   openrouter_images: {
     base: "optional",
     secret: true,
@@ -57,7 +65,7 @@ function isTransport(value: string): value is Transport {
 }
 
 function newForm(transport: Transport) {
-  return { id: "", name: "", baseUrl: "", secretRef: "", model: "", config: JSON.stringify(TRANSPORTS[transport].example, null, 2) };
+  return { id: "", name: "", baseUrl: "", secretRef: transport === "google_ai_studio" ? "GEMINI_API_KEY" : "", model: "", config: JSON.stringify(TRANSPORTS[transport].example, null, 2) };
 }
 
 async function checkProfile(id: string, signal?: AbortSignal): Promise<Check> {
@@ -75,8 +83,8 @@ export function ProviderSettings() {
   const [profiles, setProfiles] = useState<ProfileRow[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [transport, setTransport] = useState<Transport>("codex_cli");
-  const [form, setForm] = useState(() => newForm("codex_cli"));
+  const [transport, setTransport] = useState<Transport>("google_ai_studio");
+  const [form, setForm] = useState(() => newForm("google_ai_studio"));
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -280,7 +288,7 @@ export function ProviderSettings() {
               onChange={(e) => {
                 const t = e.target.value as Transport;
                 setTransport(t);
-                setForm((f) => ({ ...f, baseUrl: "", secretRef: "", model: "", config: JSON.stringify(TRANSPORTS[t].example, null, 2) }));
+                setForm((f) => ({ ...f, baseUrl: "", secretRef: t === "google_ai_studio" ? "GEMINI_API_KEY" : "", model: "", config: JSON.stringify(TRANSPORTS[t].example, null, 2) }));
               }}
             >
               {Object.keys(TRANSPORTS).map((k) => (
@@ -308,7 +316,7 @@ export function ProviderSettings() {
           {spec.secret && (
             <label>
               {m.secretVariable}
-              <input value={form.secretRef} onChange={(e) => setForm({ ...form, secretRef: e.target.value.toUpperCase() })} placeholder={transport === "openai_images" ? "OPENAI_API_KEY" : "OPENROUTER_API_KEY"} required />
+              <input value={form.secretRef} onChange={(e) => setForm({ ...form, secretRef: e.target.value.toUpperCase() })} placeholder={transport === "google_ai_studio" ? "GEMINI_API_KEY" : transport === "openai_images" ? "OPENAI_API_KEY" : "OPENROUTER_API_KEY"} required />
             </label>
           )}
           <label>

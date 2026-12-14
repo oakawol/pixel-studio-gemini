@@ -317,3 +317,130 @@ export class OpenRouterAdapter implements ProviderAdapter {
     }));
   }
 }
+
+// ---------------------------------------------------------------------------
+// Google AI Studio (Gemini API)
+// ---------------------------------------------------------------------------
+
+export const GOOGLE_AI_STUDIO_DEFAULT_MODEL = "gemini-3.1-flash-image";
+
+export const GoogleAiStudioConfig = z.strictObject({
+  /** Gemini image models accept several reference images; cap locally before sending. */
+  maxReferences: z.number().int().min(0).max(16).default(14),
+  /** Gemini image output has no native alpha channel; transparent requests use the local chroma-key pipeline. */
+  transparent: z.literal(false).default(false),
+  aspectRatio: z.string().regex(/^(auto|\d+(\.\d+)?:\d+(\.\d+)?)$/).optional(),
+  imageSize: z.enum(["512", "1K", "2K", "4K"]).optional(),
+  timeoutMs: z.number().int().positive().default(180_000),
+});
+
+export class GoogleAiStudioAdapter implements ProviderAdapter {
+  readonly transport = "google_ai_studio" as const;
+  readonly idempotentSubmit = false;
+  readonly pollIntervalMs = 0;
+  private readonly config: z.infer<typeof GoogleAiStudioConfig>;
+  private readonly route: GenericRoute;
+  readonly model: string;
+
+  constructor(
+    private readonly profile: AdapterProfile,
+    config: unknown,
+  ) {
+    checkBaseUrl(profile.baseUrl);
+    this.config = GoogleAiStudioConfig.parse(config ?? {});
+    this.route = { maxReferences: this.config.maxReferences, transparent: false };
+    this.model = profile.model?.trim() || GOOGLE_AI_STUDIO_DEFAULT_MODEL;
+  }
+
+  capabilities(operation: PlanOperation): Capability[] {
+    return genericCapabilities(operation, this.route);
+  }
+
+  limits(operation: PlanOperation) {
+    return genericLimits(operation, this.route);
+  }
+
+  estimate(operation: PlanOperation, parts: number): CostEstimate {
+    void operation; void parts;
+    return unknownCost(tx("O Google AI Studio não informa o preço na resposta; confira o uso no Google AI Studio", "Google AI Studio does not report the price in the response; check usage in Google AI Studio"));
+  }
+
+  async submit(req: ProviderSubmitRequest, signal: AbortSignal): Promise<SubmitOutcome> {
+    if (!genericSupports(req.operation)) {
+      throw new DomainFailure("capability_missing", tx(`Operação ${req.operation} não suportada pelo Google AI Studio`, `Operation ${req.operation} is not supported by Google AI Studio`));
+    }
+    if (req.references.length > this.config.maxReferences) {
+      throw new DomainFailure("capability_missing", tx(`O perfil aceita até ${this.config.maxReferences} referências; o pedido tem ${req.references.length}`, `The provider profile accepts up to ${this.config.maxReferences} references; the request has ${req.references.length}`));
+    }
+    const canvas = genericCanvas(req);
+    const aspect = canvas ? ratio(canvas) : this.config.aspectRatio;
+    const parts: Record<string, unknown>[] = [{ text: req.prompt }];
+    for (const ref of req.references) {
+      parts.push({ inlineData: { mimeType: ref.mime, data: Buffer.from(ref.bytes).toString("base64") } });
+    }
+    const res = await providerFetch(join(this.profile.baseUrl, `models/${encodeURIComponent(this.model)}:generateContent`), {
+      allowedHost: host(this.profile.baseUrl),
+      signal,
+      timeoutMs: this.config.timeoutMs,
+      method: "POST",
+      headers: { "x-goog-api-key": resolveSecret(this.profile.secretRef), "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          responseModalities: ["IMAGE", "TEXT"],
+          ...(aspect && aspect !== "auto" || this.config.imageSize
+            ? { imageConfig: { ...(aspect && aspect !== "auto" ? { aspectRatio: aspect } : {}), ...(this.config.imageSize ? { imageSize: this.config.imageSize } : {}) } }
+            : {}),
+        },
+      }),
+    });
+    failOnStatus(res);
+    const body = res.json<{
+      candidates?: { content?: { parts?: { text?: string; inlineData?: { mimeType?: string; data?: string }; inline_data?: { mime_type?: string; data?: string } }[] } }[];
+      promptFeedback?: { blockReason?: string };
+    }>();
+    const images: ProviderImage[] = [];
+    for (const candidate of body.candidates ?? []) {
+      for (const part of candidate.content?.parts ?? []) {
+        const data = part.inlineData?.data ?? part.inline_data?.data;
+        if (data) images.push(decodeImage(data));
+      }
+    }
+    if (images.length === 0) {
+      const reason = body.promptFeedback?.blockReason;
+      throw new ProviderError("rejected", reason
+        ? tx(`O Google AI Studio bloqueou o pedido (${reason})`, `Google AI Studio blocked the request (${reason})`)
+        : tx("A resposta do Google AI Studio não trouxe imagem", "The Google AI Studio response contained no image"));
+    }
+    return { kind: "sync", images, cost: null };
+  }
+
+  /** Free connectivity/model check. The key travels only in the header, never in the URL. */
+  async check(signal: AbortSignal): Promise<{ ok: boolean; message: TextValue; details?: unknown }> {
+    const res = await providerFetch(join(this.profile.baseUrl, `models/${encodeURIComponent(this.model)}`), {
+      allowedHost: host(this.profile.baseUrl),
+      signal,
+      timeoutMs: 30_000,
+      headers: { "x-goog-api-key": resolveSecret(this.profile.secretRef) },
+    });
+    failOnStatus(res);
+    const body = res.json<{ name?: string; displayName?: string; supportedGenerationMethods?: string[] }>();
+    const methods = body.supportedGenerationMethods ?? [];
+    const ok = methods.length === 0 || methods.includes("generateContent");
+    return {
+      ok,
+      message: ok
+        ? tx(`Modelo ${this.model} acessível no Google AI Studio`, `Model ${this.model} is accessible in Google AI Studio`)
+        : tx(`Modelo ${this.model} não aceita generateContent`, `Model ${this.model} does not support generateContent`),
+      details: { model: body.name ?? this.model, displayName: body.displayName ?? null, supportedGenerationMethods: methods },
+    };
+  }
+
+  poll(): Promise<RemoteStatus> {
+    return Promise.resolve(noPolling());
+  }
+
+  fetchResult(): Promise<ProviderResult> {
+    return Promise.resolve(noPolling());
+  }
+}

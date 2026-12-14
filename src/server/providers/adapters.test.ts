@@ -7,7 +7,7 @@ import { pick, type TextValue } from "@/i18n/locales";
 import { createImage, encodePng, fillRect } from "@/lib/media/png";
 import { listRevisions } from "../catalog/catalog";
 import { makeTestStudio, seedIconJob, type TestStudio } from "../testing";
-import { OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
+import { GoogleAiStudioAdapter, OpenAIImagesAdapter, OpenRouterAdapter } from "./adapters";
 import { saveProfile as saveDefaultProfile } from "./profiles";
 import { ProviderRegistry as Registry } from "./registry";
 import { ProviderError, type ProviderSubmitRequest } from "./types";
@@ -189,6 +189,51 @@ describe("OpenRouter Images", () => {
     const found = await new OpenRouterAdapter({ ...profile("/api/v1", "bytedance-seed/seedream-4.5"), secretRef: null }, {}).discover(signal());
     expect(found).toEqual([{ providerTag: "seed", maxReferences: 14, transparent: false, pricing: [{ billable: "output_image", unit: "image", cost_usd: 0.04 }] }]);
     expect(requests[0]!.headers.authorization).toBeUndefined();
+  });
+});
+
+describe("Google AI Studio (Gemini)", () => {
+  it("gera com generateContent, referências inlineData e chave só no cabeçalho", async () => {
+    handlers.set("POST /v1beta/models/gemini-3.1-flash-image:generateContent", (_req, res) =>
+      json(res, 200, { candidates: [{ content: { parts: [{ text: "ok" }, { inlineData: { mimeType: "image/png", data: b64(icon()) } }] } }] }),
+    );
+    const adapter = new GoogleAiStudioAdapter({ id: "g", baseUrl: `${base}/v1beta`, secretRef: "TEST_PROVIDER_KEY", model: null }, {});
+    expect(adapter.model).toBe("gemini-3.1-flash-image");
+    expect(adapter.capabilities("generate_asset")).toContain("image_references");
+    expect(adapter.estimate("generate_asset", 1).kind).toBe("unknown");
+    const out = await adapter.submit(generateRequest([{ role: "identity", mime: "image/png", bytes: icon() }]), signal());
+    expect(out).toMatchObject({ kind: "sync", cost: null });
+    const [req] = requests;
+    expect(req!.headers["x-goog-api-key"]).toBe("chave-de-teste");
+    expect(req!.headers.authorization).toBeUndefined();
+    expect(req!.path).not.toContain("chave-de-teste");
+    const body = JSON.parse(req!.body.toString());
+    expect(body.contents[0].parts[0]).toEqual({ text: "poção verde" });
+    expect(body.contents[0].parts[1].inlineData.mimeType).toBe("image/png");
+    expect(body.generationConfig.responseModalities).toEqual(["IMAGE", "TEXT"]);
+  });
+
+  it("check consulta o modelo sem gerar e sem expor a chave na URL", async () => {
+    handlers.set("GET /v1beta/models/gemini-3.1-flash-image", (_req, res) =>
+      json(res, 200, { name: "models/gemini-3.1-flash-image", supportedGenerationMethods: ["generateContent"] }),
+    );
+    const adapter = new GoogleAiStudioAdapter({ id: "g", baseUrl: `${base}/v1beta`, secretRef: "TEST_PROVIDER_KEY", model: null }, {});
+    await expect(adapter.check(signal())).resolves.toMatchObject({ ok: true });
+    expect(requests[0]!.method).toBe("GET");
+    expect(requests[0]!.headers["x-goog-api-key"]).toBe("chave-de-teste");
+    expect(requests[0]!.path).not.toContain("key=");
+  });
+
+  it("resposta só com texto é recusada e perfil salva com padrões do Gemini", async () => {
+    handlers.set("POST /v1beta/models/modelo-x:generateContent", (_req, res) => json(res, 200, { candidates: [{ content: { parts: [{ text: "sem imagem" }] } }] }));
+    const adapter = new GoogleAiStudioAdapter(profile("/v1beta"), {});
+    await expect(adapter.submit(generateRequest(), signal())).rejects.toThrow(/não trouxe imagem/);
+    const studio = makeTestStudio();
+    try {
+      const saved = saveDefaultProfile(studio.db, studio.clock, { id: "gemini", name: "Gemini", transport: "google_ai_studio", secretRef: "GEMINI_API_KEY", config: {} });
+      expect(saved).toMatchObject({ transport: "google_ai_studio", baseUrl: null, model: null, secretRef: "GEMINI_API_KEY" });
+      expect(new Registry(studio.db, studio.config).adapterFor("gemini").transport).toBe("google_ai_studio");
+    } finally { studio.cleanup(); }
   });
 });
 
