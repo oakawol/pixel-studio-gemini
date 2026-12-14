@@ -346,7 +346,7 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The key stays in `.env` on 
 
 1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
 2. Put it in `.env` as `GEMINI_API_KEY=...` and restart `npm run dev`.
-3. Open **Settings**, choose **Google AI Studio (Gemini)**, and save the profile. The secret variable is already `GEMINI_API_KEY`. Leave the model empty to use `gemini-3.1-flash-image`, or enter another Gemini image model.
+3. Open **Settings**, choose **Google AI Studio (Gemini)**, and save the profile. The secret variable is already `GEMINI_API_KEY`. Leave the model empty to use `gemini-3.1-flash-lite-image`, or enter another Gemini image model.
 4. Click **Test at no cost**. This checks the model only. It does not generate an image.
 
 The default endpoint is `https://generativelanguage.googleapis.com/v1beta`. Reference images are sent with the prompt. Gemini does not return a native alpha channel, so transparent sprites use the local background removal pipeline.
@@ -492,7 +492,7 @@ flowchart LR
 
 | Provider | Text-to-image | References | Native mask inpainting | Skeleton animation | Notes |
 |---|---|---|---|---|---|
-| **Google AI Studio** (Gemini, `GEMINI_API_KEY`) | ✅ | ✅ up to 14 | via candidate + composite | via sprite sheet + pose guide | default model `gemini-3.1-flash-image`; no native alpha, local background removal |
+| **Google AI Studio** (Gemini, `GEMINI_API_KEY`) | ✅ | ✅ up to 14 | via candidate + composite | via sprite sheet + pose guide | default model `gemini-3.1-flash-lite-image`; no native alpha, local background removal |
 | **OpenRouter** (any image model) | ✅ | ✅ | via candidate + composite | via sprite sheet + pose guide | Benchmarked: GPT Image, Gemini, Seedream, FLUX, Qwen, MAI |
 | **OpenAI Images** | ✅ | ✅ | ✅ (alpha mask) | — | contract-tested |
 | **Codex CLI** (local, `codex login`) | ✅ | ✅ up to 5 | via candidate + composite | via sprite sheet + pose guide | uses your ChatGPT plan, no API key in the Studio; one headless `codex exec` turn per image in a read-only sandbox |

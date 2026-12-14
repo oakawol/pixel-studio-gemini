@@ -301,7 +301,7 @@ Raw outputs, contact sheets and per-case technical reports are written to `repor
 
 ## Google AI Studio (Gemini API)
 
-The `google_ai_studio` transport talks directly to the Gemini API at `https://generativelanguage.googleapis.com/v1beta`. Set `GEMINI_API_KEY` in `.env`. The profile stores only the variable name. The default model is `gemini-3.1-flash-image`. Another Gemini image model can be set in the profile.
+The `google_ai_studio` transport talks directly to the Gemini API at `https://generativelanguage.googleapis.com/v1beta`. Set `GEMINI_API_KEY` in `.env`. The profile stores only the variable name. The default model is `gemini-3.1-flash-lite-image`. Another Gemini image model can be set in the profile.
 
 Generation uses `models/{model}:generateContent` with the prompt and ordered reference images as `inlineData`, and `responseModalities: ["IMAGE", "TEXT"]`. The free profile check reads `models/{model}` and does not generate an image. The API response does not include a price, so cost estimates are shown as unknown. Check usage and billing in Google AI Studio.
 

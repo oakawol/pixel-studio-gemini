@@ -322,7 +322,7 @@ export class OpenRouterAdapter implements ProviderAdapter {
 // Google AI Studio (Gemini API)
 // ---------------------------------------------------------------------------
 
-export const GOOGLE_AI_STUDIO_DEFAULT_MODEL = "gemini-3.1-flash-image";
+export const GOOGLE_AI_STUDIO_DEFAULT_MODEL = "gemini-3.1-flash-lite-image";
 
 export const GoogleAiStudioConfig = z.strictObject({
   /** Gemini image models accept several reference images; cap locally before sending. */

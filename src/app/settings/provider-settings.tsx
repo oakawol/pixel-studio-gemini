@@ -25,7 +25,7 @@ const TRANSPORTS: Record<
     base: "optional",
     secret: true,
     model: "optional",
-    modelPlaceholder: "gemini-3.1-flash-image",
+    modelPlaceholder: "gemini-3.1-flash-lite-image",
     idPlaceholder: "gemini-studio",
     example: { maxReferences: 14, timeoutMs: 180000 },
   },

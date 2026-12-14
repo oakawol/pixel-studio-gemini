@@ -194,11 +194,11 @@ describe("OpenRouter Images", () => {
 
 describe("Google AI Studio (Gemini)", () => {
   it("gera com generateContent, referências inlineData e chave só no cabeçalho", async () => {
-    handlers.set("POST /v1beta/models/gemini-3.1-flash-image:generateContent", (_req, res) =>
+    handlers.set("POST /v1beta/models/gemini-3.1-flash-lite-image:generateContent", (_req, res) =>
       json(res, 200, { candidates: [{ content: { parts: [{ text: "ok" }, { inlineData: { mimeType: "image/png", data: b64(icon()) } }] } }] }),
     );
     const adapter = new GoogleAiStudioAdapter({ id: "g", baseUrl: `${base}/v1beta`, secretRef: "TEST_PROVIDER_KEY", model: null }, {});
-    expect(adapter.model).toBe("gemini-3.1-flash-image");
+    expect(adapter.model).toBe("gemini-3.1-flash-lite-image");
     expect(adapter.capabilities("generate_asset")).toContain("image_references");
     expect(adapter.estimate("generate_asset", 1).kind).toBe("unknown");
     const out = await adapter.submit(generateRequest([{ role: "identity", mime: "image/png", bytes: icon() }]), signal());
@@ -214,8 +214,8 @@ describe("Google AI Studio (Gemini)", () => {
   });
 
   it("check consulta o modelo sem gerar e sem expor a chave na URL", async () => {
-    handlers.set("GET /v1beta/models/gemini-3.1-flash-image", (_req, res) =>
-      json(res, 200, { name: "models/gemini-3.1-flash-image", supportedGenerationMethods: ["generateContent"] }),
+    handlers.set("GET /v1beta/models/gemini-3.1-flash-lite-image", (_req, res) =>
+      json(res, 200, { name: "models/gemini-3.1-flash-lite-image", supportedGenerationMethods: ["generateContent"] }),
     );
     const adapter = new GoogleAiStudioAdapter({ id: "g", baseUrl: `${base}/v1beta`, secretRef: "TEST_PROVIDER_KEY", model: null }, {});
     await expect(adapter.check(signal())).resolves.toMatchObject({ ok: true });
