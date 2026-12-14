@@ -52,6 +52,7 @@ export const animationMessages = defineMessages({
       },
       viewsHeading: "Vistas",
       routes: { text: "Texto", skeleton: "Esqueleto", rotation: "Vistas" },
+      localGif: { heading: "GIF local da folha aprovada", note: "Sem chamada ao provedor: recorta as poses de andar e correr da folha e anima localmente.", walking: "GIF andando", running: "GIF correndo", download: "Baixar GIF", noProfile: "Nenhum perfil pode animar com referência (NVIDIA e Cloudflare são só texto para imagem). Use o GIF local acima, ou configure Gemini/OpenRouter para animação por provedor." },
       simulatedProfile: "Perfil simulado: ensaia fila, publicação e revisão sem custo; não substitui provedor real.",
       preset: {
         configureFirst: "Configure o teto de custo deste perfil antes do primeiro clique.",
@@ -393,6 +394,7 @@ export const animationMessages = defineMessages({
       },
       viewsHeading: "Views",
       routes: { text: "Text", skeleton: "Skeleton", rotation: "Views" },
+      localGif: { heading: "Local GIF from the approved sheet", note: "No provider call: slices the walking and running poses from the sheet and animates locally.", walking: "Walking GIF", running: "Running GIF", download: "Download GIF", noProfile: "No profile can animate with a reference (NVIDIA and Cloudflare are text-to-image only). Use the local GIF above, or configure Gemini/OpenRouter for provider animation." },
       simulatedProfile: "Simulated profile: rehearses the queue, publishing and review at no cost; it doesn't replace a real provider.",
       preset: {
         configureFirst: "Set this profile's cost ceiling before the first click.",

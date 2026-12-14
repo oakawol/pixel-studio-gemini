@@ -74,7 +74,8 @@ export function AnimationStudio({ projectId }: { projectId: string }) {
   const base = bases.find((b) => b.asset.id === baseAssetId) ?? bases[0] ?? null;
   const approved = base?.revisions.find((r) => r.id === base.asset.approvedRevisionId) ?? null;
   const basePayload = approved ? (approved.payload as BasePayload) : null;
-  const profiles = (data?.profiles ?? []).filter((p) => !p.unavailable);
+  const allProfiles = data?.profiles ?? [];
+  const profiles = allProfiles.filter((p) => !p.unavailable);
   const profile = profiles.find((p) => p.id === profileId) ?? profiles[0] ?? null;
   const hasView = (d: Direction) => Boolean(basePayload?.views.some((v) => v.direction === d));
 
@@ -122,10 +123,11 @@ export function AnimationStudio({ projectId }: { projectId: string }) {
             <label>
               {s.profile}
               <select value={profile?.id ?? ""} onChange={(e) => setProfileId(e.target.value)}>
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
+                {allProfiles.map((p) => (
+                  <option key={p.id} value={p.id} disabled={Boolean(p.unavailable)}>
                     {p.name}
                     {p.simulated ? m.shared.simulated : ""}
+                    {p.unavailable ? ` — ${text(p.unavailable as TextValue)}` : ""}
                   </option>
                 ))}
               </select>
@@ -154,6 +156,8 @@ export function AnimationStudio({ projectId }: { projectId: string }) {
             )}
           </div>
           {profile && <RouteBadges profile={profile} />}
+          {approved && <LocalGifPanel projectId={projectId} baseRevisionId={approved.id} />}
+          {!profile && <p className="small muted">{s.localGif.noProfile}</p>}
           {!hasView(direction) && <p className="small error">{s.missingView(direction)}</p>}
         </section>
       )}
@@ -215,15 +219,60 @@ export function AnimationStudio({ projectId }: { projectId: string }) {
               />
             </section>
           )}
-          {tab === "clips" && <ClipsTab projectId={projectId} base={base} clips={data.clips} onChanged={refresh} />}
+          
         </>
       )}
+      {base && tab === "clips" && <ClipsTab projectId={projectId} base={base} clips={data.clips} onChanged={refresh} />}
       {profile && tab === "states" && <StatesPanel projectId={projectId} data={data} profile={profile} run={run} onChanged={refresh} />}
       {profile && tab === "objects" && <ObjectsPanel projectId={projectId} data={data} profile={profile} run={run} onChanged={refresh} />}
       {profile && tab === "temporal" && <TemporalPanel projectId={projectId} data={data} profile={profile} run={run} onChanged={refresh} />}
       {tab === "library" && <LibraryPanel projectId={projectId} data={data} onChanged={refresh} />}
       <JobsList jobs={data.jobs} />
     </>
+  );
+}
+
+
+function LocalGifPanel({ projectId, baseRevisionId }: { projectId: string; baseRevisionId: string }) {
+  const s = useMessages(animationMessages).studio;
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState("");
+  async function make(kind: "walking" | "running") {
+    setBusy(kind);
+    try {
+      const res = await fetch(`/api/v1/projects/${projectId}/animation/local-gif`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ baseRevisionId, kind }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const url = URL.createObjectURL(await res.blob());
+      setUrls((u) => ({ ...u, [kind]: url }));
+    } finally {
+      setBusy("");
+    }
+  }
+  return (
+    <section>
+      <h2>{s.localGif.heading}</h2>
+      <p className="small muted">{s.localGif.note}</p>
+      <div className="row">
+        {(["walking", "running"] as const).map((kind) => (
+          <span key={kind} className="row small">
+            <button type="button" disabled={busy === kind} onClick={() => make(kind)}>
+              {kind === "walking" ? s.localGif.walking : s.localGif.running}
+            </button>
+            {urls[kind] && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="pixel" alt={kind} src={urls[kind]} width={96} />
+                <a href={urls[kind]} download={`${kind}.gif`}>{s.localGif.download}</a>
+              </>
+            )}
+          </span>
+        ))}
+      </div>
+    </section>
   );
 }
 
