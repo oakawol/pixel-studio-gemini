@@ -592,10 +592,13 @@ export class CloudflareWorkersAiAdapter implements ProviderAdapter {
     if (req.references.length || !genericSupports(req.operation)) throw new DomainFailure("capability_missing", tx("Cloudflare Workers AI aqui é só texto para imagem", "Cloudflare Workers AI here is text-to-image only"));
     const accountId = this.profile.accountIdValue || process.env.CLOUDFLARE_ACCOUNT_ID;
     if (!accountId) throw new DomainFailure("capability_missing", tx("Account ID Cloudflare ausente nas Settings premium", "Missing Cloudflare account ID in premium Settings"));
+    const multipart = this.model.includes("flux-2-klein");
+    const form = new FormData();
+    if (multipart) form.set("prompt", req.prompt);
     const res = await providerFetch(join(this.profile.baseUrl, `accounts/${encodeURIComponent(accountId)}/ai/run/${this.model}`), {
       allowedHost: host(this.profile.baseUrl), signal, timeoutMs: this.config.timeoutMs, method: "POST",
-      headers: { authorization: `Bearer ${resolveSecret(this.profile.secretRef, this.profile.secretValue)}`, "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ prompt: req.prompt }),
+      headers: { authorization: `Bearer ${resolveSecret(this.profile.secretRef, this.profile.secretValue)}`, ...(multipart ? {} : { "content-type": "application/json" }), accept: "application/json" },
+      body: multipart ? form : JSON.stringify({ prompt: req.prompt }),
     });
     failOnStatus(res);
     const body = res.json<{ result?: { image?: string }; image?: string }>();
