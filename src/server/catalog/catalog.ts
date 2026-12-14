@@ -238,6 +238,36 @@ export function getAsset(db: Db, projectId: string, assetId: string): AssetView 
   return assetView(row);
 }
 
+export function deleteAsset(db: Db, projectId: string, assetId: string): { deleted: true; orphanBlobs: string[] } {
+  return db.transaction(() => {
+    getAsset(db, projectId, assetId);
+    const shas = db.all<{ sha256: string }>(
+      `SELECT DISTINCT rf.blob_sha256 AS sha256 FROM revision_files rf
+       JOIN asset_revisions r ON r.id = rf.revision_id WHERE r.asset_id = :id`,
+      { id: assetId },
+    ).map((r) => r.sha256);
+    db.run("DELETE FROM revision_edges WHERE from_revision_id IN (SELECT id FROM asset_revisions WHERE asset_id = :id) OR to_revision_id IN (SELECT id FROM asset_revisions WHERE asset_id = :id)", { id: assetId });
+    db.run("DELETE FROM export_entries WHERE revision_id IN (SELECT id FROM asset_revisions WHERE asset_id = :id)", { id: assetId });
+    db.run("UPDATE asset_revisions SET predecessor_id = NULL WHERE predecessor_id IN (SELECT id FROM asset_revisions WHERE asset_id = :id)", { id: assetId });
+    db.run("DELETE FROM assets WHERE id = :id AND project_id = :p", { id: assetId, p: projectId });
+    const orphanBlobs: string[] = [];
+    for (const sha of shas) {
+      const used = db.get<{ n: number }>(
+        `SELECT (SELECT COUNT(*) FROM revision_files WHERE blob_sha256 = :sha)
+              + (SELECT COUNT(*) FROM uploads WHERE blob_sha256 = :sha OR normalized_sha256 = :sha)
+              + (SELECT COUNT(*) FROM job_parts WHERE raw_blob_sha256 = :sha)
+              + (SELECT COUNT(*) FROM job_part_results WHERE blob_sha256 = :sha) AS n`,
+        { sha },
+      )?.n ?? 0;
+      if (used === 0) {
+        db.run("DELETE FROM blobs WHERE sha256 = :sha", { sha });
+        orphanBlobs.push(sha);
+      }
+    }
+    return { deleted: true as const, orphanBlobs };
+  });
+}
+
 export function listAssets(db: Db, projectId: string, filter: { family?: AssetFamily } = {}): AssetView[] {
   return db
     .all<AssetRow>(

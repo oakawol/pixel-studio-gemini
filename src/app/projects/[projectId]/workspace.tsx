@@ -666,6 +666,17 @@ function AssetsPanel({
     onChange();
   }
 
+  async function removeAsset(asset: AssetView) {
+    if (!window.confirm(c.deleteAssetConfirm(asset.name))) return;
+    setMessage(null);
+    try {
+      await apiFetch(`/projects/${projectId}/assets/${asset.id}`, { method: "DELETE" });
+    } catch (err) {
+      setMessage(String(err instanceof Error ? err.message : err));
+    }
+    onChange();
+  }
+
   return (
     <section>
       <h2>{m.title}</h2>
@@ -722,6 +733,7 @@ function AssetsPanel({
             <span className="muted small">
               {asset.family}/{asset.kind} · {m.revisions(revisions.length)}
             </span>
+            <button type="button" className="secondary" onClick={() => removeAsset(asset)}>{c.deleteAsset}</button>
           </div>
           <div className="revisions">
             {revisions.map((rev) => {

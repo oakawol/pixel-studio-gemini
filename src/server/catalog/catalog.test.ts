@@ -5,6 +5,7 @@ import {
   type BlobRecord,
   createAsset,
   createProject,
+  deleteAsset,
   getAsset,
   getBlob,
   getDraft,
@@ -65,6 +66,17 @@ describe("projetos", () => {
     const style = getStyleRevision(studio.db, project.id, project.activeStyleRevisionId!);
     expect(style).toMatchObject({ number: 1, status: "approved" });
     expect(style.payload.camera.projection.kind).toBe("top_down");
+  });
+});
+
+describe("delete asset", () => {
+  it("removes asset revisions and orphan blob", () => {
+    const { project, asset, publish } = setup();
+    publish("a");
+    const result = deleteAsset(studio.db, project.id, asset.id);
+    expect(result.orphanBlobs).toEqual(["a".repeat(64)]);
+    expect(() => getAsset(studio.db, project.id, asset.id)).toThrow();
+    expect(getBlob(studio.db, "a".repeat(64))).toBeUndefined();
   });
 });
 
