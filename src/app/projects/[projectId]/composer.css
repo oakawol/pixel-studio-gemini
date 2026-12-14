@@ -24,7 +24,7 @@
   cursor: pointer;
 }
 .composer-family:hover { border-color: var(--muted); }
-.composer-family:has(input:checked) { border-color: var(--accent); background: #f0f4ff; }
+.composer-family:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--ink); }
 .composer-family input { grid-row: span 2; min-height: auto; margin: 2px 0; accent-color: var(--accent); }
 .composer-family span { color: var(--muted); }
 .composer-fields, .composer-controls { display: grid; gap: 8px; }
@@ -50,9 +50,9 @@
   min-width: 0;
   margin: 0;
   padding: 10px 14px 14px;
-  border: 1px dashed #bac4da;
+  border: 1px dashed var(--line-strong);
   border-radius: var(--studio-radius);
-  background: #f8faff;
+  background: var(--panel); color: var(--ink);
 }
 .composer-references legend { padding: 0 6px; font-size: 14px; font-weight: 650; }
 .composer-references legend span { padding-left: 4px; color: var(--muted); font-size: 12px; font-weight: 400; }
@@ -91,7 +91,7 @@
 .composer-reference-detail:not([open]) summary { margin-bottom: -6px; }
 .composer-reference-detail .row { align-items: end; }
 .composer-reference-detail label { flex: 1 1 175px; }
-.composer-preview { min-width: 0; padding: 16px; border: 1px solid #c9d7f6; border-radius: var(--studio-radius); background: #f8faff; }
+.composer-preview { min-width: 0; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--studio-radius); background: var(--panel); color: var(--ink); }
 .composer-preview h2 { margin-bottom: 8px; font-size: 17px; }
 .composer-preview summary { min-height: 44px; align-content: center; font-size: 13px; }
 .composer-form > [role="status"] { margin: 0; }

@@ -24,7 +24,7 @@ export function AccountBadge() {
   return (
     <span className="account-badge">
       <span title={me.user.email}>{usage}</span>
-      <button type="button" onClick={async () => { await fetch("/api/v1/auth/logout", { method: "POST" }); router.push("/login"); router.refresh(); }}>
+      <button type="button" className="secondary" onClick={async () => { await fetch("/api/v1/auth/logout", { method: "POST" }); router.push("/login"); router.refresh(); }}>
         Log out
       </button>
     </span>
