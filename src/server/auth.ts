@@ -44,19 +44,35 @@ export async function requestOtp(studio: Studio, rawEmail: string, ip: string, s
   const email = normalizeEmail(rawEmail);
   const now = studio.clock.now();
   const hourAgo = iso(new Date(now.getTime() - 60 * 60 * 1000));
-  const minuteAgo = iso(new Date(now.getTime() - 60 * 1000));
-  const emailCount = studio.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM auth_otps WHERE email = :email AND created_at > :since", { email, since: hourAgo })!.n;
+  const tenMinutesAgo = now.getTime() - 10 * 60 * 1000;
+  // Rows are inserted only after a successful send, so every row here is a
+  // code that actually reached the inbox; failed sends never count.
+  // Limit: 3 codes per 10 minutes and 10 per hour per email.
+  const emailRows = studio.db.all<{ created_at: string }>(
+    "SELECT created_at FROM auth_otps WHERE email = :email AND created_at > :since ORDER BY created_at DESC",
+    { email, since: hourAgo },
+  );
   const ipCount = studio.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM auth_otps WHERE ip = :ip AND created_at > :since", { ip, since: hourAgo })!.n;
-  const recent = studio.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM auth_otps WHERE email = :email AND created_at > :since", { email, since: minuteAgo })!.n;
-  if (recent > 0 || emailCount >= 5 || ipCount >= 20) {
-    throw new DomainFailure("budget_exceeded", tx("Muitos códigos pedidos. Aguarde um pouco e tente de novo", "Too many codes requested. Wait a bit and try again"));
+  const recent = emailRows.filter((r) => Date.parse(r.created_at) > tenMinutesAgo);
+  let retryAfterSeconds = 0;
+  if (recent.length >= 3) retryAfterSeconds = Math.max(retryAfterSeconds, Math.ceil((Date.parse(recent[2]!.created_at) + 600_000 - now.getTime()) / 1000));
+  if (emailRows.length >= 10) retryAfterSeconds = Math.max(retryAfterSeconds, Math.ceil((Date.parse(emailRows[9]!.created_at) + 3_600_000 - now.getTime()) / 1000));
+  if (ipCount >= 30) retryAfterSeconds = Math.max(retryAfterSeconds, 60);
+  if (retryAfterSeconds > 0) {
+    const wait = retryAfterSeconds >= 120 ? `${Math.ceil(retryAfterSeconds / 60)} minutes` : `${retryAfterSeconds} seconds`;
+    throw new DomainFailure(
+      "budget_exceeded",
+      tx(`Muitos códigos pedidos. Tente de novo em ${wait}`, `Too many codes requested. Try again in ${wait}`),
+      { retryAfterSeconds },
+    );
   }
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  await send(email, code);
+  const sentAt = studio.clock.now();
   studio.db.run(
     "INSERT INTO auth_otps (id, email, code_hash, ip, attempts, expires_at, created_at) VALUES (:id, :email, :hash, :ip, 0, :expires, :now)",
-    { id: newId("otp"), email, hash: otpHash(email, code), ip, expires: iso(new Date(now.getTime() + OTP_TTL_MS)), now: iso(now) },
+    { id: newId("otp"), email, hash: otpHash(email, code), ip, expires: iso(new Date(sentAt.getTime() + OTP_TTL_MS)), now: iso(sentAt) },
   );
-  await send(email, code);
 }
 
 export function verifyOtp(studio: Studio, rawEmail: string, code: string): { user: AuthUser; token: string } {

@@ -26,6 +26,18 @@ describe("auth and usage", () => {
     expect(() => verifyOtp(studio, "user@example.com", code)).toThrow();
   });
 
+  it("OTP limit allows 3 codes per 10 minutes, failed sends do not count", async () => {
+    studio = makeTestStudio();
+    const ok = async () => {};
+    await expect(requestOtp(studio, "a@example.com", "1.2.3.4", async () => { throw new Error("send failed"); })).rejects.toThrow("send failed");
+    await requestOtp(studio, "a@example.com", "1.2.3.4", ok);
+    await requestOtp(studio, "a@example.com", "1.2.3.4", ok);
+    await requestOtp(studio, "a@example.com", "1.2.3.4", ok);
+    await expect(requestOtp(studio, "a@example.com", "1.2.3.4", ok)).rejects.toMatchObject({ details: { retryAfterSeconds: expect.any(Number) } });
+    studio.clock.advance(10 * 60 * 1000 + 1000);
+    await requestOtp(studio, "a@example.com", "1.2.3.4", ok);
+  });
+
   it("premium email is unlimited, free user stops at daily limit", async () => {
     studio = makeTestStudio({ config: { authRequired: true, dailyGenerationLimit: 2, premiumEmails: ["oakawol@gmail.com"] } });
     const free = (await login("free@example.com")).user;
