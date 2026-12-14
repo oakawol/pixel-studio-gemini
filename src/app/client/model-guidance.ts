@@ -20,7 +20,9 @@ const modelLabels: Record<string, string> = {
   [MINI]: "GPT Image 1 Mini",
   [GEMINI]: "Gemini 3.1 Flash Image",
   "microsoft/mai-image-2.7-flash": "MAI Image 2.7 Flash",
-  "black-forest-labs/flux-3-image-klein": "FLUX 3 Klein",
+  "black-forest-labs/flux-3-image-klein": "FLUX.3 Klein",
+  "black-forest-labs/flux.2-klein-4b": "FLUX.2 Klein 4B",
+  "gemini-3.1-flash-lite-image": "Gemini 3.1 Flash Lite Image",
   "bytedance-seed/seedream-4.5": "Seedream 4.5",
   "bytedance-seed/seedream-5-0-flash": "Seedream 5.0 Flash",
   "bytedance-seed/seedream-5-5": "Seedream 5.5",
@@ -40,6 +42,8 @@ export function recommendCreation(profiles: readonly CreationProfile[], family: 
   const orderedModels = referenceCount > 0 ? [GEMINI, FLARE] : family === "character" ? [FLARE] : [MINI, FLARE];
   const score = (p: CreationProfile) => {
     if (p.simulated) return 100;
+    if (p.model === "black-forest-labs/flux-3-image-klein") return -2;
+    if (p.model === "black-forest-labs/flux.2-klein-4b") return -1;
     if (p.transport === "openrouter_images") {
       const index = orderedModels.indexOf(p.model ?? "");
       if (index >= 0) return index;

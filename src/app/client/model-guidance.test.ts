@@ -20,6 +20,13 @@ describe("automatic creation model", () => {
     expect(recommendCreation(profiles, "character", 15).recommended).toBe(flare);
   });
 
+  it("prefers NVIDIA FLUX.3 then FLUX.2", () => {
+    const flux2 = profile("flux2", "black-forest-labs/flux.2-klein-4b", { transport: "nvidia_qwen_image" });
+    const flux3 = profile("flux3", "black-forest-labs/flux-3-image-klein", { transport: "nvidia_qwen_image" });
+    expect(recommendCreation([flux2, flare], "character", 0).recommended).toBe(flux2);
+    expect(recommendCreation([flux2, flux3], "character", 0).recommended).toBe(flux3);
+  });
+
   it("ignores disconnected and incompatible manual options before falling back to simulation", () => {
     const disconnected = profile("disconnected", null, { transport: "openai_images", unavailable: "Not signed in" });
     const textOnly = profile("text", "google/gemini-3.1-flash-image", { capabilities: { generate_asset: ["text_to_image"] } });

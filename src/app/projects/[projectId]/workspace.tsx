@@ -204,7 +204,7 @@ function GeneratePanel({
   const firstPerModel = new Set<string>();
   const modelOptions: CreationProfile[] = [];
   const otherProfiles: CreationProfile[] = [];
-  for (const profile of available) {
+  for (const profile of providers?.profiles ?? []) {
     const key = `${profile.transport}:${profile.model ?? profile.name}`;
     if (firstPerModel.has(key)) otherProfiles.push(profile);
     else { firstPerModel.add(key); modelOptions.push(profile); }
@@ -334,9 +334,9 @@ function GeneratePanel({
             <select value={profileId ?? ""} disabled={busy || (!providers && !providerError)} onChange={(e) => setProfileId(e.target.value || null)} aria-describedby="composer-model-note">
               <option value="">{recommended ? m.automaticModel(recommended.simulated ? m.simulated : creationModelLabel(recommended)) : providers ? m.automaticUnavailable : m.chooseModel}</option>
               {profileId && !selected && <option value={profileId} disabled>{manualProfile ? creationModelLabel(manualProfile) : profileId}{m.unavailableSuffix}</option>}
-              {modelOptions.map((profile) => <option key={profile.id} value={profile.id}>
-                {profile.simulated ? m.simulated : creationModelLabel(profile)}
-                {profile.simulated ? ` · ${m.offline}` : ` · ${m.credits}`}
+              {modelOptions.map((profile) => <option key={profile.id} value={profile.id} disabled={Boolean(profile.unavailable)}>
+                {profile.name}
+                {profile.unavailable ? " · needs key in Settings" : profile.simulated ? ` · ${m.offline}` : ` · ${m.credits}`}
               </option>)}
               {otherProfiles.length > 0 && <optgroup label={m.otherProfiles}>
                 {otherProfiles.map((profile) => <option key={profile.id} value={profile.id}>{creationModelLabel(profile)} · {profile.name}</option>)}

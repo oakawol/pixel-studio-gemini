@@ -1,0 +1,6 @@
+INSERT OR IGNORE INTO provider_profiles (id, name, transport, base_url, secret_ref, model, concurrency, config_json, created_at, updated_at) VALUES
+('nvidia-flux3', 'NVIDIA FLUX.3 Klein', 'nvidia_qwen_image', NULL, 'NVIDIA_API_KEY', 'black-forest-labs/flux-3-image-klein', 1, '{}', '2026-12-15T00:00:00.000Z', '2026-12-15T00:00:00.000Z'),
+('nvidia-flux2', 'NVIDIA FLUX.2 Klein 4B', 'nvidia_qwen_image', NULL, 'NVIDIA_API_KEY', 'black-forest-labs/flux.2-klein-4b', 1, '{}', '2026-12-15T00:00:00.000Z', '2026-12-15T00:00:00.000Z'),
+('gemini-flash-lite-image', 'Google Gemini 3.1 Flash Lite Image', 'google_ai_studio', NULL, 'GEMINI_API_KEY', 'gemini-3.1-flash-lite-image', 1, '{"maxReferences":14,"timeoutMs":180000}', '2026-12-15T00:00:00.000Z', '2026-12-15T00:00:00.000Z'),
+('openrouter-gpt-image-mini', 'OpenRouter GPT Image 1 Mini', 'openrouter_images', NULL, 'OPENROUTER_API_KEY', 'openai/gpt-image-1-mini', 1, '{}', '2026-12-15T00:00:00.000Z', '2026-12-15T00:00:00.000Z'),
+('custom-openai-images', 'Custom API GPT Image 1', 'openai_images', 'https://api.openai.com/v1', 'OPENAI_API_KEY', 'gpt-image-1', 1, '{"size":"1024x1024","transparent":true,"maxReferences":16}', '2026-12-15T00:00:00.000Z', '2026-12-15T00:00:00.000Z');
