@@ -113,7 +113,8 @@ describe.skipIf(!hasPython)("geração com provedor simulado", () => {
     });
     expect(plan.recipeRevisionId).toBe("builtin-character-base-v1");
     expect(plan.prompt.compiled).toContain(brief);
-    expect(plan.prompt.compiled).toContain("front-facing (south) idle pose");
+    expect(plan.prompt.compiled).toContain("whole figure in view");
+    expect(plan.prompt.compiled).not.toMatch(/anatomy|full-body|feet/i);
     const generated = submitJob(studio, project.id, { kind: "generation", request: { plan, planDigest: digest, targetAssetId: asset.id } }, "new-character");
     await studio.runner().runOnce();
     expect(studio.queue.get(generated.job.id)?.state).toBe("succeeded");

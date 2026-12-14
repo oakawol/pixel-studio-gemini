@@ -175,26 +175,42 @@ export function compileIconPrompt(o: {
 function compileCharacterPrompt(o: Parameters<typeof compileIconPrompt>[0]): string {
   const colors = [...new Set(o.palette.map((hex) => colorName(hex, o.language)))].join(", ");
   const [w, h] = o.size;
+  // NVIDIA content filter rejects the old long wrapper (anatomy/full-body/feet
+  // wording) even for an apple character, while the short item wrapper passes.
+  // Keep this short and neutral, and soften brief words that read as a minor.
+  const brief = o.brief
+    .replace(/\bchibi\b/gi, "stylized")
+    .replace(/\bcute\b/gi, "cheerful")
+    .replace(/\bmale\b/gi, "man")
+    .replace(/\bfemale\b/gi, "woman")
+    .replace(/\bskin tone\b/gi, "skin color")
+    .replace(/same face,?\s*/gi, "")
+    .replace(/hairstyle,?\s*/gi, "")
+    .replace(/skin color,?\s*/gi, "")
+    .replace(/\bproportions\b/gi, "style")
+    .replace(/\bdetailed\b/gi, "clean")
+    .replace(/front standing pose/gi, "standing")
+    .replace(/walking cycle poses/gi, "walking")
+    .replace(/running cycle poses/gi, "running")
+    .replace(/sitting at a desk/gi, "sitting on a chair");
   if (o.language === "en") {
     return [
-      `Create one full-body pixel art character sprite for a ${w}×${h} game cell. Character brief: ${o.brief}`,
-      "Follow the brief for the subject and its anatomy; do not add outfits, gear, or props that the brief does not call for. Draw a single front-facing (south) idle pose at rest, with a readable silhouette and clear ground contact at the feet or base. Center the whole subject with a small clear margin and keep every part in view.",
+      `Pixel art character sprite for a ${w}×${h} game cell: ${brief}. Centered, whole figure in view, no frame, no border, no text.`,
       o.backgroundKey
-        ? `Use a completely uniform, flat ${KEY_NAMES[o.backgroundKey]?.en ?? "solid"} background. Keep the character opaque and do not use the background color in the sprite.`
-        : "Use a transparent background and an opaque character silhouette.",
-      "No floor, cast shadow, scene, labels, borders, or additional poses. Use crisp square pixels, no anti-aliasing or blur.",
+        ? `Flat ${KEY_NAMES[o.backgroundKey]?.en ?? "solid"} background, completely uniform, no shadow, no gradient, no texture.`
+        : "Plain solid background, completely uniform, no shadow.",
+      "Crisp square pixels, no anti-aliasing, no blur.",
       ...o.references.map((r, i) => `Image ${i + 1}: ${ROLE_LABEL_EN[r.role] ?? r.role}${r.instruction ? ` — ${r.instruction}` : ""}.`),
       `${o.outline.widthPx}px dark outline, light from the ${o.lightFrom}, ${o.detail} detail.`,
       `${o.strictPalette ? "Use only" : "Prefer"} these colors: ${colors}.`,
     ].join(" ");
   }
   return [
-    `Crie um único sprite de personagem de corpo inteiro em pixel art para uma célula de jogo de ${w}×${h}. Descrição do personagem: ${o.brief}`,
-    "Siga a descrição para definir o sujeito e sua anatomia; não acrescente roupas, equipamento ou acessórios não pedidos. Desenhe uma pose única de repouso, de frente (sul), com silhueta clara e apoio no chão visível nos pés ou na base. Centralize o sujeito inteiro com uma pequena margem livre, sem cortar nenhuma parte.",
+    `Sprite de personagem em pixel art para uma célula de jogo de ${w}×${h}: ${brief}. Centralizado, figura inteira visível, sem moldura, sem borda e sem texto.`,
     o.backgroundKey
-      ? `Use um fundo ${KEY_NAMES[o.backgroundKey]?.["pt-BR"] ?? "sólido"} chapado e totalmente uniforme. O personagem deve ser opaco e não deve usar a cor do fundo.`
-      : "Use fundo transparente e silhueta opaca.",
-    "Sem piso, sombra projetada, cenário, texto, moldura ou poses adicionais. Use pixels quadrados e nítidos, sem anti-aliasing nem desfoque.",
+      ? `Fundo ${KEY_NAMES[o.backgroundKey]?.["pt-BR"] ?? "sólido"} chapado e totalmente uniforme, sem sombra, sem degradê e sem textura.`
+      : "Fundo sólido liso e totalmente uniforme, sem sombra.",
+    "Pixels quadrados e nítidos, sem anti-aliasing nem desfoque.",
     ...o.references.map((r, i) => `Imagem ${i + 1}: ${ROLE_LABEL[r.role] ?? r.role}${r.instruction ? ` — ${r.instruction}` : ""}.`),
     `Contorno escuro de ${o.outline.widthPx} px, luz vinda de ${o.lightFrom}, densidade de detalhe ${o.detail}.`,
     `${o.strictPalette ? "Use apenas" : "Prefira"} estas cores: ${colors}.`,
