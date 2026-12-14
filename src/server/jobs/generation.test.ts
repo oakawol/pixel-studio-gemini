@@ -109,7 +109,7 @@ describe.skipIf(!hasPython)("geração com provedor simulado", () => {
       providerProfileId: "simulated",
       brief,
       language: "en",
-      params: { family: "character", kind: "base", logicalSize: [32, 32], transparent: true, variants: 1 },
+      params: { family: "character", kind: "base", logicalSize: [128, 128], transparent: true, variants: 1 },
     });
     expect(plan.recipeRevisionId).toBe("builtin-character-base-v1");
     expect(plan.prompt.compiled).toContain(brief);
@@ -122,11 +122,11 @@ describe.skipIf(!hasPython)("geração com provedor simulado", () => {
       status: "candidate",
       payload: {
         subject: "character",
-        logicalSize: [32, 32],
-        groundOrigin: [19, 28],
+        logicalSize: [128, 128],
+        groundOrigin: [76, 112],
         state: "default",
         predecessorRevisionId: null,
-        views: [{ direction: "S", fileId: "image", rect: [0, 0, 32, 32], sourceOffset: [0, 0] }],
+        views: [{ direction: "S", fileId: "image", rect: [0, 0, 128, 128], sourceOffset: [0, 0] }],
       },
     });
     reviewRevision(studio.db, studio.clock, {
@@ -143,7 +143,7 @@ describe.skipIf(!hasPython)("geração com provedor simulado", () => {
     await studio.runner().runOnce();
     expect(studio.queue.get(animated.job.id)?.state).toBe("succeeded");
     const [clip] = listRevisions(studio.db, project.id, animated.targetAssetId);
-    expect(clip?.payload).toMatchObject({ pivot: [19, 28], direction: "S" });
+    expect(clip?.payload).toMatchObject({ pivot: [76, 112], direction: "S" });
     expect(clip?.technicalReport).toMatchObject({ baseRevisionId: candidate!.id });
   });
 

@@ -175,7 +175,7 @@ function GeneratePanel({
   const [target, setTarget] = useState("new");
   const [name, setName] = useState(() => pick(template?.name, locale));
   const [brief, setBrief] = useState(() => pick(template?.brief, defaultLanguage));
-  const [size, setSize] = useState(template?.size ?? 32);
+  const [size, setSize] = useState(template?.size ?? ((template?.family ?? "character") === "character" ? 128 : 32));
   const [variants, setVariants] = useState(1);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [language, setLanguage] = useState<"pt-BR" | "en" | null>(null);
@@ -307,7 +307,7 @@ function GeneratePanel({
                 name="sprite-family"
                 value={value}
                 checked={family === value}
-                onChange={() => { setFamily(value); setTarget("new"); }}
+                onChange={() => { setFamily(value); setTarget("new"); setSize(value === "character" ? 128 : 32); }}
               />
               <strong>{value === "character" ? m.character : m.item}</strong>
               <span>{value === "character" ? m.characterCaption : m.itemCaption}</span>
@@ -346,7 +346,7 @@ function GeneratePanel({
           <label>
             {m.size}
             <select value={size} disabled={busy} onChange={(e) => setSize(Number(e.target.value))}>
-              {[16, 24, 32, 48, 64].map((n) => <option key={n} value={n}>{n} × {n}</option>)}
+              {[16, 24, 32, 48, 64, 96, 128, 192, 256, 512].map((n) => <option key={n} value={n}>{n} × {n}</option>)}
             </select>
           </label>
           <div className="composer-model-note" id="composer-model-note" aria-live="polite">
