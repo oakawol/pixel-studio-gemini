@@ -14,7 +14,7 @@
   <img alt="Tests" src="https://img.shields.io/badge/tests-377%20TS%20%2B%20103%20Python-brightgreen">
 </p>
 
-<p align="center"><a href="#local-installation">Install locally</a> · <a href="#agent-skill">Install the agent skill</a> · <a href="MODELS.md#12-character-identity-from-image-references">Compare character references</a></p>
+<p align="center"><a href="https://pixel.oakawol.online">Try the live studio</a> · <a href="#local-installation">Install locally</a> · <a href="#agent-skill">Install the agent skill</a> · <a href="MODELS.md#12-character-identity-from-image-references">Compare character references</a></p>
 
 <p align="center">
   <img src="docs/images/hero.png" alt="AI-generated pixel art scene: knight, wizard, ranger and slime by a campfire, oak trees, a stone well, a cobblestone path and an inventory bar of twelve item icons" width="1024">
